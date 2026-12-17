@@ -104,10 +104,12 @@ footprints/sumobiji/
 
 | フィールド | 型 | 説明 |
 |---|---|---|
-| `pain_point` | str | 投稿から読み取れる課題・ペイン |
-| `idea` | str | 提案するスモールビジネスアイデア |
-| `validation_step` | str | 初期の検証方法(最初の一歩) |
+| `pain_point` | list[str] | 投稿から読み取れる課題・ペイン(Discordで箇条書き表示するため1項目1文の配列) |
+| `idea` | str | 提案するスモールビジネスアイデア(1行) |
+| `validation_step` | list[str] | 初期の検証方法(1項目1文の配列) |
 | `source_urls` | list[str] | 元ネタとなった投稿のURL |
+
+Discord通知は1メッセージに全アイデアを詰め込まず、ヘッダー1通+アイデアごとに1通の複数メッセージに分けて送信する(`#`/`###`の見出しと箇条書きで構成)。
 
 ### アイデア履歴アーカイブ (`footprints/sumobiji/ideas/YYYY-MM-DD.json` / `.md`)
 

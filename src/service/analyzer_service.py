@@ -12,12 +12,13 @@ PROMPT_TEMPLATE = """\
 以下はSNS・フォーラムの投稿です。これらの投稿から読み取れる生活者・事業者の課題やペインを抽出し、
 小さく始められるスモールビジネスのアイデアを2〜3個、日本語で提案してください。
 
-出力は必ず次のスキーマのJSON配列のみで返してください(説明文やコードブロック記号は不要です):
+出力は必ず次のスキーマのJSON配列のみで返してください(説明文やコードブロック記号は不要です)。
+`pain_point`と`validation_step`はDiscordで箇条書き表示するため、1項目1文の配列にしてください(段落で書かない):
 [
   {{
-    "pain_point": "投稿から読み取れる課題",
-    "idea": "提案するスモールビジネスアイデア",
-    "validation_step": "最初に行うべき検証方法",
+    "pain_point": ["課題の要点を1文で", "課題の要点を1文で(複数可)"],
+    "idea": "提案するスモールビジネスアイデア(1行で簡潔に)",
+    "validation_step": ["最初に行う検証ステップを1文で", "次のステップ(複数可)"],
     "source_urls": ["元ネタのURL", ...]
   }}
 ]
@@ -64,12 +65,19 @@ class AnalyzerService:
             try:
                 ideas.append(
                     BusinessIdea(
-                        pain_point=item["pain_point"],
+                        pain_point=_as_list(item["pain_point"]),
                         idea=item["idea"],
-                        validation_step=item["validation_step"],
+                        validation_step=_as_list(item["validation_step"]),
                         source_urls=item.get("source_urls", []),
                     )
                 )
             except (KeyError, TypeError):
                 logger.exception("Skipping malformed idea item: %s", item)
         return ideas
+
+
+def _as_list(value: object) -> list[str]:
+    """Geminiが配列ではなく単一の文字列を返した場合でも1件のリストとして扱う。"""
+    if isinstance(value, list):
+        return [str(v) for v in value]
+    return [str(value)]

@@ -46,8 +46,8 @@ class DailyController:
         self._idea_archive_repository.save(ideas, today)
 
         source_counts = Counter(post.source for post in posts)
-        payload = self._notify_service.build_discord_payload(ideas, today, dict(source_counts))
-        self._discord_notifier.send(self._discord_webhook_url, payload)
+        messages = self._notify_service.build_discord_messages(ideas, today, dict(source_counts))
+        self._discord_notifier.send_all(self._discord_webhook_url, messages)
 
         today_str = today.isoformat()
         for post in posts:

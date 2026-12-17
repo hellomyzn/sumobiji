@@ -1,4 +1,5 @@
 import logging
+import time
 
 import requests
 
@@ -12,3 +13,9 @@ class DiscordNotifier:
             response.raise_for_status()
         except requests.RequestException:
             logger.exception("Discord notification failed")
+
+    def send_all(self, webhook_url: str, payloads: list[dict], delay_seconds: float = 1.0) -> None:
+        for index, payload in enumerate(payloads):
+            self.send(webhook_url, payload)
+            if index < len(payloads) - 1:
+                time.sleep(delay_seconds)

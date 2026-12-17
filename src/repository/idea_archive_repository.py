@@ -23,9 +23,11 @@ class IdeaArchiveRepository:
         lines = [f"# スモールビジネスアイデア ({today.isoformat()})", ""]
         for idea in ideas:
             lines.append(f"## {idea.idea}")
-            lines.append(f"- 課題: {idea.pain_point}")
-            lines.append(f"- 初期検証方法: {idea.validation_step}")
-            lines.append("- 元ネタ:")
-            lines.extend(f"  - {url}" for url in idea.source_urls)
+            lines.append("### 課題")
+            lines.extend(f"- {line}" for line in idea.pain_point)
+            lines.append("### 初期検証方法")
+            lines.extend(f"- {line}" for line in idea.validation_step)
+            lines.append("### 元ネタ")
+            lines.extend(f"- {url}" for url in idea.source_urls)
             lines.append("")
         return "\n".join(lines)

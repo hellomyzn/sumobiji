@@ -16,21 +16,32 @@ def test_analyze_returns_empty_list_when_no_posts():
 def test_parse_response_valid_json():
     service = AnalyzerService(api_key="dummy", model="dummy-model")
     text = (
-        '[{"pain_point": "p", "idea": "i", "validation_step": "v", '
+        '[{"pain_point": ["p1", "p2"], "idea": "i", "validation_step": ["v1"], '
         '"source_urls": ["https://example.com"]}]'
     )
 
     ideas = service._parse_response(text)
 
     assert len(ideas) == 1
-    assert ideas[0].pain_point == "p"
+    assert ideas[0].pain_point == ["p1", "p2"]
     assert ideas[0].idea == "i"
+    assert ideas[0].validation_step == ["v1"]
     assert ideas[0].source_urls == ["https://example.com"]
+
+
+def test_parse_response_wraps_string_fields_as_single_item_list():
+    service = AnalyzerService(api_key="dummy", model="dummy-model")
+    text = '[{"pain_point": "p", "idea": "i", "validation_step": "v", "source_urls": []}]'
+
+    ideas = service._parse_response(text)
+
+    assert ideas[0].pain_point == ["p"]
+    assert ideas[0].validation_step == ["v"]
 
 
 def test_parse_response_strips_code_fence():
     service = AnalyzerService(api_key="dummy", model="dummy-model")
-    text = '```json\n[{"pain_point": "p", "idea": "i", "validation_step": "v", "source_urls": []}]\n```'
+    text = '```json\n[{"pain_point": ["p"], "idea": "i", "validation_step": ["v"], "source_urls": []}]\n```'
 
     ideas = service._parse_response(text)
 

@@ -22,7 +22,7 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 未精査の日付ごとに、以下を行う。
 
-1. `$FOOTPRINTS_DIR/ideas/<date>.json` を読み込む(`pain_point`, `idea`, `validation_step`, `source_urls`を持つ配列)。
+1. `$FOOTPRINTS_DIR/ideas/<date>.json` を読み込む(`pain_point: list[str]`, `idea: str`, `validation_step: list[str]`, `source_urls: list[str]`を持つ配列)。
 2. 各アイデアについて、`source_urls`のうち1〜2件を`WebFetch`で確認し、投稿の文脈(本当にそのペインが存在するか、既に競合サービスが話題になっていないか等)を把握する。全URLを律儀に全部見る必要はない。
 3. 各アイデアを以下の観点で1〜5点で採点し、総合判定(`pursue` / `maybe` / `drop`)とその理由(2〜3文)をつける。
    - 市場トレンド適合性
@@ -35,30 +35,39 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 1件のメッセージに全部詰め込まない(Issue #1の反省を踏まえる)。以下の形式で、**ヘッダー1通 + アイデアごとに1通**、複数メッセージに分けて投稿する。メッセージ間は1秒程度間隔を空ける(Discord Webhookのレート制限対策)。
 
+見出しは`#`(タイトル)と`###`(セクション見出し)で大きさに変化をつけ、課題・検証方法・批評は改行+箇条書き(`-`)にする(段落でベタ書きしない)。
+
 投稿は`curl`で`$DISCORD_REVIEW_WEBHOOK_URL`に対して行う(`{"content": "..."}`形式、embedは使わずMarkdownで装飾する)。
 
 ヘッダーメッセージ例:
 ```
-🔍 **アイデア精査結果 (<date>)** — <件数>件を精査
+# 🔍 アイデア精査結果 (<date>)
+<件数>件を精査しました
 ```
 
 アイデアごとのメッセージ例:
 ```
-**#<順位> [<総合点>/20] <idea>**
-> 判定: <pursue/maybe/drop>
+# [<総合点>/20] <idea>
+> **判定: <pursue/maybe/drop>**
 
-**課題**: <pain_point>
-**初期検証方法**: <validation_step>
+### 課題
+- <pain_pointの要点1>
+- <pain_pointの要点2>
 
-**採点**
+### 初期検証方法
+- <validation_stepの要点1>
+
+### 採点
 - トレンド適合性: <n>/5
 - 実現可能性: <n>/5
 - 需要の根拠: <n>/5
 - 差別化: <n>/5
 
-**批評**: <reasoning>
+### 批評
+- <reasoningの要点1>
+- <reasoningの要点2>
 
-**元ネタ**
+### 元ネタ
 - <source_url_1>
 - <source_url_2>
 ```
@@ -74,13 +83,13 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
   "reviews": [
     {
       "idea": "...",
-      "pain_point": "...",
-      "validation_step": "...",
+      "pain_point": ["..."],
+      "validation_step": ["..."],
       "source_urls": ["..."],
       "scores": {"trend_fit": 4, "feasibility": 3, "demand_evidence": 4, "differentiation": 3},
       "total_score": 14,
       "verdict": "pursue",
-      "reasoning": "..."
+      "reasoning": "批評は箇条書きにせず1〜2文の要約でよい"
     }
   ]
 }

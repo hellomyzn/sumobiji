@@ -1,0 +1,88 @@
+# repository-structure.md (リポジトリ構造定義書)
+
+## フォルダ・ファイル構成
+
+```
+sumobiji/
+├── .github/
+│   └── workflows/
+│       └── daily.yml              GitHub Actions ワークフロー(毎日cron)
+├── .steering/                     作業単位のステアリングドキュメント
+├── docs/                           永続的ドキュメント
+├── .devcontainer/                  VSCode Dev Container定義(ikigai方式)
+├── infra/
+│   └── docker/
+│       └── python/
+│           └── Dockerfile          ローカル開発用コンテナ(multi-stage)
+├── src/                            Pythonアプリケーション本体
+│   ├── main.py                     エントリポイント・DI配線
+│   ├── config/
+│   │   ├── settings.py             環境変数ローダー(.env)
+│   │   └── keywords.py             検索キーワード定義(Git管理)
+│   ├── controller/
+│   │   └── daily_controller.py     フェーズ制御(収集→分析→通知)
+│   ├── service/
+│   │   ├── collector_service.py    複数repositoryからの収集集約+重複除外
+│   │   ├── analyzer_service.py     Gemini分析
+│   │   └── notify_service.py       通知メッセージ組み立て
+│   ├── repository/
+│   │   ├── hackernews_repository.py        Hacker News Algolia API(認証不要)
+│   │   ├── bluesky_repository.py           Bluesky searchPosts(アプリパスワード認証)
+│   │   ├── seen_post_repository.py         footprints/sumobiji/seen/<source>.json
+│   │   ├── raw_archive_repository.py       footprints/sumobiji/raw/<source>/<date>.jsonl
+│   │   └── idea_archive_repository.py      footprints/sumobiji/ideas/<date>.json|.md
+│   ├── notifier/
+│   │   └── discord_notifier.py     Discord Webhook HTTPクライアント
+│   ├── model/
+│   │   ├── post.py                 CollectedPost
+│   │   └── idea.py                 BusinessIdea
+│   ├── pyproject.toml
+│   └── poetry.lock
+├── tests/                           pytest(src/と同じ構造でミラー)
+│   ├── service/
+│   └── repository/
+├── docker-compose.yml
+├── Makefile
+├── .env.template
+├── .gitignore
+└── CLAUDE.md
+```
+
+## ディレクトリの役割
+
+| ディレクトリ | 役割 |
+|---|---|
+| `src/main.py` | DIの配線と起動のみ。ロジックを持たない |
+| `src/config/` | 環境変数・キーワードリストのロード。外部設定の境界 |
+| `src/controller/` | 収集→重複除外→分析→通知のフェーズ制御。serviceを呼び出すだけ |
+| `src/service/` | 収集集約・LLM分析・通知メッセージ組み立てのビジネスロジック |
+| `src/repository/` | API呼び出し・footprintsファイルI/Oの実装 |
+| `src/notifier/` | Discord HTTP通信の詳細。`service`からのみ利用 |
+| `src/model/` | `CollectedPost`・`BusinessIdea`等のデータクラス定義 |
+| `tests/` | `src/`と対応するディレクトリ構造でユニットテストを配置 |
+| `docs/` | 永続的ドキュメント。設計方針が変わらない限り更新しない |
+| `.steering/` | 作業ごとのステアリングドキュメント。完了後も履歴として保持 |
+| `infra/docker/python/` | ローカル開発・CI共通のDockerイメージ定義 |
+
+## footprints(別リポジトリ)側の構成
+
+```
+footprints/sumobiji/
+├── seen/
+│   ├── hackernews.json
+│   └── bluesky.json
+├── raw/
+│   ├── hackernews/<date>.jsonl
+│   └── bluesky/<date>.jsonl
+└── ideas/
+    ├── <date>.json
+    └── <date>.md
+```
+
+## ファイル配置ルール
+
+- `src/config/`以下に秘匿情報は置かない。APIキー・Webhook URL・footprints認証情報はすべて`.env`(ローカル)/ GitHub Secrets(CI)経由の環境変数で渡す
+- `footprints/`配下のデータファイルは本リポジトリに一切コミットしない(`.gitignore`で`footprints/`チェックアウト先を除外)
+- ドキュメントは`docs/`直下に配置し、サブディレクトリは作らない
+- 図はすべて`docs/functional-design.md`内にMermaidで記載する
+- テストファイルは`tests/`配下に`src/`と対応する構造で配置する(例: `src/service/collector_service.py` → `tests/service/test_collector_service.py`)

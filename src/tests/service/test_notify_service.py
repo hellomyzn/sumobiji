@@ -1,6 +1,8 @@
 from datetime import date
 
 from model.idea import BusinessIdea
+from model.idea_review import IdeaReview, ReviewScores
+from model.keyword_stat import KeywordStat
 from service.notify_service import NotifyService
 
 
@@ -53,3 +55,52 @@ def test_build_discord_messages_returns_one_message_per_idea():
     assert len(messages) == 3
     assert messages[1]["content"].startswith("# idea 1")
     assert messages[2]["content"].startswith("# idea 2")
+
+
+def test_build_review_messages_ranks_by_total_score_descending():
+    service = NotifyService()
+    low = IdeaReview(
+        idea="low",
+        pain_point=["p"],
+        validation_step=["s"],
+        source_urls=[],
+        scores=ReviewScores(trend_fit=1, feasibility=1, demand_evidence=1, differentiation=1),
+        verdict="drop",
+        reasoning="weak",
+    )
+    high = IdeaReview(
+        idea="high",
+        pain_point=["p"],
+        validation_step=["s"],
+        source_urls=["https://example.com"],
+        scores=ReviewScores(trend_fit=5, feasibility=4, demand_evidence=5, differentiation=4),
+        verdict="pursue",
+        reasoning="strong",
+    )
+
+    messages = service.build_review_messages([low, high], date(2026, 12, 17))
+
+    assert len(messages) == 3
+    assert "high" in messages[1]["content"]
+    assert "[18/20]" in messages[1]["content"]
+    assert "pursue" in messages[1]["content"]
+    assert "low" in messages[2]["content"]
+
+
+def test_build_keyword_messages_separates_warning_and_healthy():
+    service = NotifyService()
+    noisy = KeywordStat(keyword="noisy", hit_count=10, noise_rate=0.8, idea_link_score=0.0)
+    good = KeywordStat(keyword="good", hit_count=2, noise_rate=0.0, idea_link_score=16.0)
+
+    messages = service.build_keyword_messages([noisy, good], date(2026, 12, 17))
+
+    assert len(messages) == 1
+    content = messages[0]["content"]
+    assert "2026-12-17" in content
+    assert content.index("noisy") < content.index("### 良好")
+    assert "good" in content
+
+
+def test_build_keyword_messages_empty_stats_returns_no_messages():
+    service = NotifyService()
+    assert service.build_keyword_messages([], date(2026, 12, 17)) == []

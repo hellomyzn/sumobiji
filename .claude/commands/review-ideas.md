@@ -10,6 +10,7 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 1. リポジトリ直下の`.env`を読み、`FOOTPRINTS_DIR`と`DISCORD_REVIEW_WEBHOOK_URL`の値を取得する(値そのものは出力しない)。
 2. いずれかが空の場合は、ユーザーに「`.env`に`DISCORD_REVIEW_WEBHOOK_URL`を設定してください」と伝えて終了する。
+3. `footprints`リポジトリ(`$FOOTPRINTS_DIR`の親ディレクトリ)で`git pull`を実行する。GitHub Actionsが自動精査(Gemini)で先に`reviewed/<date>.json`を書き込んでいる場合があるため、ローカルのクローンを最新化してから未精査日付を判定する。
 
 ## ステップ2: 未精査の日付を特定
 

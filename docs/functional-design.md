@@ -24,7 +24,16 @@ graph TD
     IdeaRepo --> IdeaFile[(footprints/sumobiji/ideas/YYYY-MM-DD.json)]
     Ideas --> NotifyService[service/notify_service.py]
     NotifyService --> DiscordNotifier[notifier/discord_notifier.py]
-    DiscordNotifier --> Discord[(Discordチャンネル)]
+    DiscordNotifier --> Discord[(DISCORD_WEBHOOK_URL)]
+    Ideas --> ReviewService[service/review_service.py<br/>Gemini呼び出し2回目]
+    ReviewService --> ReviewRepo[repository/review_archive_repository.py]
+    ReviewRepo --> ReviewFile[(footprints/sumobiji/reviewed/date.json)]
+    ReviewService --> ReviewNotify[(DISCORD_REVIEW_WEBHOOK_URL)]
+    Collected --> KeywordService[service/keyword_analysis_service.py<br/>Gemini呼び出し3回目]
+    ReviewService --> KeywordService
+    KeywordService --> KeywordRepo[repository/keyword_score_repository.py]
+    KeywordRepo --> KeywordFile[(footprints/sumobiji/keyword_analysis/)]
+    KeywordService --> KeywordNotify[(DISCORD_KEYWORD_WEBHOOK_URL)]
     Controller --> Commit[footprintsへcommit & push<br/>PAT認証]
 ```
 
@@ -38,8 +47,11 @@ graph TD
 6. 新規投稿があれば、`analyzer_service`がGemini APIに投稿一覧を渡し、構造化されたアイデア一覧を取得する
 7. `idea_archive_repository`がアイデア一覧を`footprints/sumobiji/ideas/YYYY-MM-DD.json`(+人が読みやすいMarkdown版)として保存する
 8. `notify_service`がアイデア一覧をDiscord向けのメッセージ形式に整形し、`notifier/discord_notifier.py`がWebhook送信する
-9. `seen_post_repository`が新規投稿のIDを既読リストに追加し、`footprints/sumobiji/seen_ids.json`を更新する(30日より古いIDは削除)
-10. GitHub Actionsのワークフローが、`footprints`ディレクトリ内の差分(`seen_ids.json`・`ideas/`)をcommit & pushする
+9. `review_service`がGemini APIにドラフトアイデア一覧(元ネタの投稿本文つき)を渡し、採点(トレンド適合性・実現可能性・需要の根拠・差別化、各1〜5点)と判定(pursue/maybe/drop)を取得する。結果は`review_archive_repository`が`footprints/sumobiji/reviewed/<date>.json`に保存し、`DISCORD_REVIEW_WEBHOOK_URL`に通知する(当日分が既に存在する場合はスキップ)
+10. `keyword_analysis_service`が、収集投稿を`matched_keywords`でグルーピングし、キーワードごとにサンプルをGeminiでノイズ判定(relevant/ambiguous/noise)する。あわせて、9.の精査結果の`source_urls`と突合し、キーワードごとの「アイデア紐付きスコア」をコード側で算出する
+11. `keyword_score_repository`が日次スナップショット(`keyword_analysis/<date>.json|.md`)と累積データ(`keyword_analysis/keyword_scores.json`)を保存し、`DISCORD_KEYWORD_WEBHOOK_URL`に通知する
+12. `seen_post_repository`が新規投稿のIDを既読リストに追加し、`footprints/sumobiji/seen/<source>.json`を更新する(30日より古いIDは削除)
+13. GitHub Actionsのワークフローが、`footprints`ディレクトリ内の差分をcommit & pushする
 
 ## データ永続化の方針
 
@@ -61,9 +73,16 @@ footprints/sumobiji/
 │   │   └── 2026-12-17.jsonl   # その日に新規収集した投稿(HN固有フィールド: points, num_comments等も保持)
 │   └── bluesky/
 │       └── 2026-12-17.jsonl   # Bluesky固有フィールド(author handle, like_count等)も保持
-└── ideas/                      # LLM分析結果の履歴(ソース非依存・共通フォーマット)
+├── ideas/                      # LLM分析結果(ドラフト)の履歴(ソース非依存・共通フォーマット)
+│   ├── 2026-12-17.json
+│   └── 2026-12-17.md
+├── reviewed/                   # アイデア精査結果(Gemini自動 or /review-ideas手動)
+│   └── 2026-12-17.json
+└── keyword_analysis/           # キーワード評価(日次スナップショット+累積)
     ├── 2026-12-17.json
-    └── 2026-12-17.md
+    ├── 2026-12-17.md
+    ├── keyword_scores.json     # キーワードごとの時系列累積データ
+    └── latest_report.md        # make keywordが出力するREMOVE/KEEP/WATCH分類
 ```
 
 - `seen/<source>.json`: 重複除外だけに使う最小限のID台帳。ソースごとに別ファイルにすることで、1ソースの障害や肥大化が他ソースに影響しない
@@ -116,6 +135,27 @@ Discord通知は1メッセージに全アイデアを詰め込まず、ヘッダ
 - JSON: `BusinessIdea`のリストをそのまま配列で保存(機械可読、将来の再分析・集計用)
 - Markdown: 同じ内容を人間が読みやすい形式(見出し+箇条書き)で保存し、Obsidian等でも閲覧できるようにする
 
+### アイデア精査結果 (`model/idea_review.py` の `IdeaReview`)
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `idea` / `pain_point` / `validation_step` / `source_urls` | - | 元の`BusinessIdea`から転記 |
+| `scores` | `ReviewScores` | `trend_fit` / `feasibility` / `demand_evidence` / `differentiation`(各1〜5)。`total`プロパティで合計(最大20)を返す |
+| `verdict` | str | `"pursue"` / `"maybe"` / `"drop"` |
+| `reasoning` | str | 批評(2〜3文) |
+| `reviewed_by` | str | `"gemini"`(自動)または`"claude"`(`/review-ideas`手動) |
+
+### キーワード評価 (`model/keyword_stat.py` の `KeywordStat`)
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `keyword` | str | `config/keywords.py`のキーワード |
+| `hit_count` | int | その日のヒット件数 |
+| `noise_rate` | float | サンプル判定における`noise`の割合(0.0〜1.0) |
+| `idea_link_score` | float | そのキーワードの投稿が紐付いた`IdeaReview.total_score`の平均(紐付きなしは0) |
+
+`footprints/sumobiji/keyword_analysis/keyword_scores.json`には、キーワードごとに`{date, hit_count, noise_rate, idea_link_score}`の配列が日々追記され、時系列で推移を追える。
+
 ## 検索クエリ設計(ペイン探索のキーワード戦略)
 
 単に最新投稿を取得するのではなく、「課題・不満・欲求」を直接表す定型表現をキーワードとして検索することで、スモールビジネスのヒントになりやすい投稿を狙って収集する。
@@ -158,17 +198,44 @@ controller → service → repository
   - `seen_post_repository.py`: `seen/<source>.json`の読み書き(重複除外専用)
   - `raw_archive_repository.py`: `raw/<source>/<date>.jsonl`への生データ追記(ソース固有フィールドを保持)
   - `idea_archive_repository.py`: `ideas/<date>.json` / `.md`への分析結果保存
+  - `review_archive_repository.py`: `reviewed/<date>.json`への精査結果保存・精査済み判定
+  - `keyword_score_repository.py`: `keyword_analysis/<date>.json|.md`(日次)・`keyword_scores.json`(累積)への保存
 - `notifier/`: Discord Webhook HTTP通信の詳細。`service`からのみ利用され、`repository`とは交差しない
-- `model/`: `CollectedPost` / `BusinessIdea` などのデータクラス定義
+- `model/`: `CollectedPost` / `BusinessIdea` / `IdeaReview` / `KeywordStat` などのデータクラス定義
 
 将来のデータソース追加(`repository/threads_repository.py`, `repository/x_repository.py`)は、既存の`fetch()`インターフェースを実装するだけで`service`層への変更を最小限にできる。
 
-## Stage2: ローカルClaude Codeによる精査 (`/review-ideas`)
+## Stage2: アイデア精査 (`review_service` / `/review-ideas`)
 
-`analyzer_service`(Gemini)が生成するドラフトアイデアは、市場トレンド適合性・実現可能性・需要の根拠を検証していない。追加のAPI課金をかけずに精査の質を上げるため、Stage1(自動・GitHub Actions)とは別に、Stage2としてローカルのClaude Code自身による手動精査ステップを設ける。
+`analyzer_service`(Gemini)が生成するドラフトアイデアは、そのままでは市場トレンド適合性・実現可能性・需要の根拠を検証していない。これを精査するStage2は、**毎日自動(Gemini)**を基本とし、**ローカルClaude Code(`/review-ideas`)を手動フォールバック**として併用する。
 
-- **トリガー**: ユーザーが手動で`/review-ideas`(Claude Codeのスラッシュコマンド、`.claude/commands/review-ideas.md`)を実行する。GitHub Actionsには組み込まない
-- **入力**: `footprints/sumobiji/ideas/<date>.json`のうち、`footprints/sumobiji/reviewed/<date>.json`が存在しない(未精査の)日付
-- **処理**: 追加のLLM API呼び出しは行わず、Claude Code自身の推論で各アイデアを採点(トレンド適合性・実現可能性・需要の根拠・差別化)し、`source_urls`の一部を`WebFetch`で確認してグラウンディングする
-- **出力**: ドラフト用とは別のDiscord Webhook(`DISCORD_REVIEW_WEBHOOK_URL`、ローカルの`.env`のみに設定)へ、1アイデア1メッセージで投稿する
-- **記録**: `footprints/sumobiji/reviewed/<date>.json`に採点・判定・批評理由を保存し、これを精査済み判定にも使う(Discord投稿が成功した場合のみ書き込み、失敗時は再実行可能)
+### 自動精査(`service/review_service.py`、毎日・GitHub Actions)
+
+- **入力**: その日生成されたドラフトアイデア一覧 + 元ネタの投稿本文(`CollectedPost.text`)
+- **処理**: Gemini APIに1回のプロンプトでまとめて渡し、4観点(トレンド適合性・実現可能性・需要の根拠・差別化、各1〜5点)で採点、総合判定(pursue/maybe/drop)と批評を取得する
+- **出力**: `DISCORD_REVIEW_WEBHOOK_URL`へ、ヘッダー1通+アイデアごとに1通(スコア降順)で通知する
+- **記録**: `footprints/sumobiji/reviewed/<date>.json`(`reviewed_by: "gemini"`)。既に当日分が存在する場合は重複実行しない
+
+### 手動フォールバック(`/review-ideas`、ローカルClaude Code)
+
+- **トリガー**: ユーザーが手動で`/review-ideas`(`.claude/commands/review-ideas.md`)を実行する。GitHub Actionsには組み込まない
+- **入力**: `footprints/sumobiji/ideas/<date>.json`のうち、`footprints/sumobiji/reviewed/<date>.json`が存在しない(=自動精査が失敗した、または未精査の)日付。実行前に`footprints`を`git pull`してから判定する
+- **処理**: 追加のLLM API呼び出しは行わず、Claude Code自身の推論で採点し、`source_urls`の一部を`WebFetch`で確認してグラウンディングする
+- **記録**: 同じく`footprints/sumobiji/reviewed/<date>.json`(`reviewed_by: "claude"`)
+
+## Stage3: キーワード精度評価 (`service/keyword_analysis_service.py`、毎日・GitHub Actions)
+
+`config/keywords.py`の各キーワードが「ノイズを拾っていないか」「実際に採用されたアイデアに繋がっているか」を継続的に評価する。
+
+- **入力**: その日収集した投稿(`matched_keywords`付き) + Stage2の精査結果(`IdeaReview`)
+- **処理**:
+  1. 投稿を`matched_keywords`でグルーピングし、キーワードごとに最大10件サンプリングしてGeminiに`relevant`/`ambiguous`/`noise`を判定させ、ノイズ率を算出する
+  2. キーワードでヒットした投稿のURLが、Stage2の`IdeaReview.source_urls`に含まれるかをコード側で判定し、該当する`total_score`の平均を「アイデア紐付きスコア」とする(紐付きがなければ0)
+- **出力**: `DISCORD_KEYWORD_WEBHOOK_URL`へ、「要注意」(ノイズ率高 or 紐付きスコア0)/「良好」に分けて1通で通知する
+- **記録**: `footprints/sumobiji/keyword_analysis/<date>.json|.md`(日次スナップショット)と`keyword_analysis/keyword_scores.json`(キーワードごとの時系列累積。過去分は上書きしない)
+
+### `make keyword`: キーワードチューニング支援(手動・ローカル)
+
+1. **集計**(`src/tools/tune_keywords.py`、Docker内Python、LLM不要): `keyword_scores.json`の累積データから、キーワードごとの平均ノイズ率・平均アイデア紐付きスコア・データ日数を集計し、`REMOVE`候補(ノイズ率50%以上 かつ 紐付きスコア1.0未満が続く)/ `KEEP` / `WATCH`(データ3日未満)に分類して`latest_report.md`に出力する
+2. **提案**(ホスト側`claude -p`、追加API不要): レポートを読み、具体的なキーワード改善案(削除/言い換え/分割)と、評価基準・閾値自体の妥当性をターミナルに提案する
+3. 実行前に`footprints`を`git pull`する。`config/keywords.py`の実編集は、提案を見た人間が別のインタラクティブセッションで依頼する(自動編集はしない)

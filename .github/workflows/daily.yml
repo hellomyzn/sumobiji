@@ -36,6 +36,8 @@ jobs:
         working-directory: src
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_REVIEW_WEBHOOK_URL: ${{ secrets.DISCORD_REVIEW_WEBHOOK_URL }}
+          DISCORD_KEYWORD_WEBHOOK_URL: ${{ secrets.DISCORD_KEYWORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}

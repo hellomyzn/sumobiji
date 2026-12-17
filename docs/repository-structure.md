@@ -20,22 +20,31 @@ sumobiji/
 │   │   ├── settings.py             環境変数ローダー(.env)
 │   │   └── keywords.py             検索キーワード定義(Git管理)
 │   ├── controller/
-│   │   └── daily_controller.py     フェーズ制御(収集→分析→通知)
+│   │   └── daily_controller.py     フェーズ制御(収集→分析→精査→キーワード評価→通知)
 │   ├── service/
 │   │   ├── collector_service.py    複数repositoryからの収集集約+重複除外
-│   │   ├── analyzer_service.py     Gemini分析
+│   │   ├── analyzer_service.py     Gemini分析(ドラフトアイデア生成)
+│   │   ├── review_service.py       Gemini精査(採点・pursue/maybe/drop判定)
+│   │   ├── keyword_analysis_service.py  キーワードのノイズ率・アイデア紐付きスコア算出
 │   │   └── notify_service.py       通知メッセージ組み立て
 │   ├── repository/
 │   │   ├── hackernews_repository.py        Hacker News Algolia API(認証不要)
 │   │   ├── bluesky_repository.py           Bluesky searchPosts(アプリパスワード認証)
 │   │   ├── seen_post_repository.py         footprints/sumobiji/seen/<source>.json
 │   │   ├── raw_archive_repository.py       footprints/sumobiji/raw/<source>/<date>.jsonl
-│   │   └── idea_archive_repository.py      footprints/sumobiji/ideas/<date>.json|.md
+│   │   ├── idea_archive_repository.py      footprints/sumobiji/ideas/<date>.json|.md
+│   │   ├── review_archive_repository.py    footprints/sumobiji/reviewed/<date>.json
+│   │   └── keyword_score_repository.py     footprints/sumobiji/keyword_analysis/
 │   ├── notifier/
 │   │   └── discord_notifier.py     Discord Webhook HTTPクライアント
 │   ├── model/
 │   │   ├── post.py                 CollectedPost
-│   │   └── idea.py                 BusinessIdea
+│   │   ├── idea.py                 BusinessIdea
+│   │   ├── idea_review.py          IdeaReview, ReviewScores
+│   │   └── keyword_stat.py         KeywordStat
+│   ├── tools/
+│   │   ├── check_settings.py       make check: 設定・認証情報の疎通確認
+│   │   └── tune_keywords.py        make keyword: キーワード累積データの集計(LLM不要)
 │   ├── tests/                      pytest(dockerの./srcマウント対象に含めるためsrc配下に置く)
 │   │   ├── service/
 │   │   └── repository/
@@ -77,8 +86,13 @@ footprints/sumobiji/
 ├── ideas/
 │   ├── <date>.json
 │   └── <date>.md
-└── reviewed/              # Stage2 (/review-ideas) の精査結果・精査済みマーカー
-    └── <date>.json
+├── reviewed/              # Stage2(自動Gemini or /review-ideas手動)の精査結果・精査済みマーカー
+│   └── <date>.json
+└── keyword_analysis/      # Stage3 キーワード評価
+    ├── <date>.json
+    ├── <date>.md
+    ├── keyword_scores.json    # 累積(make keywordの集計対象)
+    └── latest_report.md       # make keywordが出力するREMOVE/KEEP/WATCH分類
 ```
 
 ## ファイル配置ルール

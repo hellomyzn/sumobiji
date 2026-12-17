@@ -74,9 +74,11 @@ footprints/sumobiji/
 ├── raw/
 │   ├── hackernews/<date>.jsonl
 │   └── bluesky/<date>.jsonl
-└── ideas/
-    ├── <date>.json
-    └── <date>.md
+├── ideas/
+│   ├── <date>.json
+│   └── <date>.md
+└── reviewed/              # Stage2 (/review-ideas) の精査結果・精査済みマーカー
+    └── <date>.json
 ```
 
 ## ファイル配置ルール

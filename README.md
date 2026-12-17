@@ -57,6 +57,17 @@ make run
 make test
 ```
 
+## Stage2: ローカルでのビジネスアイデア精査(`/review-ideas`)
+
+`analyzer_service`(Gemini)が出したドラフトアイデアは、市場トレンド適合性や実現可能性を検証していない。
+追加のAPI課金なしに精査するため、ローカルのClaude Code自身に二段階目の精査をさせる。
+
+1. `.env`に`DISCORD_REVIEW_WEBHOOK_URL`(ドラフト用とは別のDiscord Webhook)を設定する
+2. Claude Codeをこのリポジトリで起動し、`/review-ideas`を実行する
+3. 未精査の`footprints/sumobiji/ideas/<date>.json`を読み、採点・批評した結果を別チャンネルに投稿し、`footprints/sumobiji/reviewed/<date>.json`に記録する
+
+この手順はGitHub Actionsには組み込まない(ローカル専用、手動トリガー)。詳細は`.claude/commands/review-ideas.md`を参照。
+
 ## GitHub Actionsでの自動実行
 
 リポジトリの Settings → Secrets and variables → Actions で以下を登録する。

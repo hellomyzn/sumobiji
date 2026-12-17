@@ -160,3 +160,13 @@ controller → service → repository
 - `model/`: `CollectedPost` / `BusinessIdea` などのデータクラス定義
 
 将来のデータソース追加(`repository/threads_repository.py`, `repository/x_repository.py`)は、既存の`fetch()`インターフェースを実装するだけで`service`層への変更を最小限にできる。
+
+## Stage2: ローカルClaude Codeによる精査 (`/review-ideas`)
+
+`analyzer_service`(Gemini)が生成するドラフトアイデアは、市場トレンド適合性・実現可能性・需要の根拠を検証していない。追加のAPI課金をかけずに精査の質を上げるため、Stage1(自動・GitHub Actions)とは別に、Stage2としてローカルのClaude Code自身による手動精査ステップを設ける。
+
+- **トリガー**: ユーザーが手動で`/review-ideas`(Claude Codeのスラッシュコマンド、`.claude/commands/review-ideas.md`)を実行する。GitHub Actionsには組み込まない
+- **入力**: `footprints/sumobiji/ideas/<date>.json`のうち、`footprints/sumobiji/reviewed/<date>.json`が存在しない(未精査の)日付
+- **処理**: 追加のLLM API呼び出しは行わず、Claude Code自身の推論で各アイデアを採点(トレンド適合性・実現可能性・需要の根拠・差別化)し、`source_urls`の一部を`WebFetch`で確認してグラウンディングする
+- **出力**: ドラフト用とは別のDiscord Webhook(`DISCORD_REVIEW_WEBHOOK_URL`、ローカルの`.env`のみに設定)へ、1アイデア1メッセージで投稿する
+- **記録**: `footprints/sumobiji/reviewed/<date>.json`に採点・判定・批評理由を保存し、これを精査済み判定にも使う(Discord投稿が成功した場合のみ書き込み、失敗時は再実行可能)

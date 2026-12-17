@@ -29,3 +29,9 @@ lint:
 	@sleep 2
 	docker compose exec workspace bash -c "ruff check . && mypy ."
 	@make down
+check:
+	@make up
+	@echo "Waiting for container to be ready..."
+	@sleep 2
+	docker compose exec workspace bash -c "python tools/check_settings.py"
+	@make down

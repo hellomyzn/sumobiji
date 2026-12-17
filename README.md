@@ -35,14 +35,23 @@ cp .env.template .env
 mkdir -p "$FOOTPRINTS_DIR"/{seen,raw,ideas}
 ```
 
-### 3. コンテナをビルドして実行
+### 3. 設定確認
+
+環境変数・footprintsディレクトリの書き込み可否・Discord/Bluesky/Geminiの認証情報が有効かを
+まとめてチェックできる(Geminiの無料枠クォータは消費しない)。
+
+```bash
+make check
+```
+
+### 4. コンテナをビルドして実行
 
 ```bash
 make build
 make run
 ```
 
-### 4. テスト
+### 5. テスト
 
 ```bash
 make test

@@ -8,9 +8,12 @@ from model.post import CollectedPost
 
 logger = logging.getLogger(__name__)
 
+MAX_IDEAS = 10
+
 PROMPT_TEMPLATE = """\
 以下はSNS・フォーラムの投稿です。これらの投稿から読み取れる生活者・事業者の課題やペインを抽出し、
-小さく始められるスモールビジネスのアイデアを2〜3個、日本語で提案してください。
+小さく始められるスモールビジネスのアイデアを、質を保てる範囲で最大10個まで、日本語で提案してください。
+(無理に10個埋める必要はない。本当に根拠のあるアイデアだけに絞ってよい)
 
 出力は必ず次のスキーマのJSON配列のみで返してください(説明文やコードブロック記号は不要です)。
 `pain_point`と`validation_step`はDiscordで箇条書き表示するため、1項目1文の配列にしてください(段落で書かない):
@@ -73,7 +76,7 @@ class AnalyzerService:
                 )
             except (KeyError, TypeError):
                 logger.exception("Skipping malformed idea item: %s", item)
-        return ideas
+        return ideas[:MAX_IDEAS]
 
 
 def _as_list(value: object) -> list[str]:

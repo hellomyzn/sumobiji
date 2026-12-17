@@ -63,3 +63,13 @@ def test_parse_response_skips_malformed_items():
     ideas = service._parse_response(text)
 
     assert ideas == []
+
+
+def test_parse_response_truncates_to_max_10_ideas():
+    service = AnalyzerService(api_key="dummy", model="dummy-model")
+    item = '{"pain_point": ["p"], "idea": "i", "validation_step": ["v"], "source_urls": []}'
+    text = "[" + ", ".join([item] * 15) + "]"
+
+    ideas = service._parse_response(text)
+
+    assert len(ideas) == 10

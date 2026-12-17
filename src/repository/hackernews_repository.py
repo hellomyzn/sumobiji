@@ -21,7 +21,7 @@ class HackernewsRepository:
         try:
             response = requests.get(
                 SEARCH_URL,
-                params={"query": keyword, "tags": "story,comment"},
+                params={"query": keyword, "tags": "(story,comment)"},
                 timeout=10,
             )
             response.raise_for_status()

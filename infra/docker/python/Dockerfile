@@ -1,7 +1,7 @@
 # ------------------------
 # 1. builder stage
 # ------------------------
-FROM python:3.11-slim-bullseye AS builder
+FROM python:3.11-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN poetry install --no-root
 # ------------------------
 # 2. dev stage
 # ------------------------
-FROM python:3.11-slim-bullseye AS dev
+FROM python:3.11-slim-bookworm AS dev
 
 ARG USER_NAME
 ARG GROUP_NAME

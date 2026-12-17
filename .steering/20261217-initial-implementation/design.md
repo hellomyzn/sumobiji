@@ -35,7 +35,7 @@ GitHub Actions側では、`FOOTPRINTS_DIR`は`footprints/sumobiji`(checkoutし�
 
 ```dockerfile
 # 1. builder stage
-FROM python:3.11-slim-bullseye AS builder
+FROM python:3.11-slim-bookworm AS builder
 WORKDIR /app
 RUN pip install --upgrade pip && pip install poetry --no-cache-dir
 RUN poetry config virtualenvs.create false
@@ -43,7 +43,7 @@ COPY src/pyproject.toml src/poetry.lock ./
 RUN poetry install --no-root
 
 # 2. final stage
-FROM python:3.11-slim-bullseye AS dev
+FROM python:3.11-slim-bookworm AS dev
 ARG USER_NAME
 ARG GROUP_NAME
 ARG UID

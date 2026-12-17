@@ -8,6 +8,7 @@ from repository.hackernews_repository import HackernewsRepository
 from repository.idea_archive_repository import IdeaArchiveRepository
 from repository.raw_archive_repository import RawArchiveRepository
 from repository.seen_post_repository import SeenPostRepository
+from repository.source_repository import SourceRepository
 from service.analyzer_service import AnalyzerService
 from service.collector_service import CollectorService
 from service.notify_service import NotifyService
@@ -22,7 +23,7 @@ def main() -> None:
     raw_archive_repository = RawArchiveRepository(settings.footprints_dir)
     idea_archive_repository = IdeaArchiveRepository(settings.footprints_dir)
 
-    repositories = [
+    repositories: list[SourceRepository] = [
         HackernewsRepository(),
         BlueskyRepository(settings.bluesky_handle, settings.bluesky_app_password),
     ]

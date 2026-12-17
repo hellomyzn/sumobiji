@@ -36,11 +36,11 @@ sumobiji/
 │   ├── model/
 │   │   ├── post.py                 CollectedPost
 │   │   └── idea.py                 BusinessIdea
+│   ├── tests/                      pytest(dockerの./srcマウント対象に含めるためsrc配下に置く)
+│   │   ├── service/
+│   │   └── repository/
 │   ├── pyproject.toml
 │   └── poetry.lock
-├── tests/                           pytest(src/と同じ構造でミラー)
-│   ├── service/
-│   └── repository/
 ├── docker-compose.yml
 ├── Makefile
 ├── .env.template
@@ -59,7 +59,7 @@ sumobiji/
 | `src/repository/` | API呼び出し・footprintsファイルI/Oの実装 |
 | `src/notifier/` | Discord HTTP通信の詳細。`service`からのみ利用 |
 | `src/model/` | `CollectedPost`・`BusinessIdea`等のデータクラス定義 |
-| `tests/` | `src/`と対応するディレクトリ構造でユニットテストを配置 |
+| `src/tests/` | `src/`と対応するディレクトリ構造でユニットテストを配置 |
 | `docs/` | 永続的ドキュメント。設計方針が変わらない限り更新しない |
 | `.steering/` | 作業ごとのステアリングドキュメント。完了後も履歴として保持 |
 | `infra/docker/python/` | ローカル開発・CI共通のDockerイメージ定義 |
@@ -85,4 +85,4 @@ footprints/sumobiji/
 - `footprints/`配下のデータファイルは本リポジトリに一切コミットしない(`.gitignore`で`footprints/`チェックアウト先を除外)
 - ドキュメントは`docs/`直下に配置し、サブディレクトリは作らない
 - 図はすべて`docs/functional-design.md`内にMermaidで記載する
-- テストファイルは`tests/`配下に`src/`と対応する構造で配置する(例: `src/service/collector_service.py` → `tests/service/test_collector_service.py`)
+- テストファイルは`src/tests/`配下に`src/`と対応する構造で配置する(例: `src/service/collector_service.py` → `src/tests/service/test_collector_service.py`)

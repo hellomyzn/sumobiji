@@ -1,0 +1,19 @@
+{
+  "name": "sumobiji",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "workspace",
+  "workspaceFolder": "/home/myzn/workspace",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker",
+        "streetsidesoftware.code-spell-checker",
+        "eamodio.gitlens",
+        "mikestead.dotenv",
+        "GitHub.vscode-github-actions"
+      ]
+    }
+  }
+}

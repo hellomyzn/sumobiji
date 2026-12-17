@@ -1,0 +1,45 @@
+import logging
+from datetime import date
+
+from model.post import CollectedPost
+from repository.raw_archive_repository import RawArchiveRepository
+from repository.seen_post_repository import SeenPostRepository
+from repository.source_repository import SourceRepository
+
+logger = logging.getLogger(__name__)
+
+
+class CollectorService:
+    def __init__(
+        self,
+        repositories: list[SourceRepository],
+        seen_post_repository: SeenPostRepository,
+        raw_archive_repository: RawArchiveRepository,
+    ) -> None:
+        self._repositories = repositories
+        self._seen_post_repository = seen_post_repository
+        self._raw_archive_repository = raw_archive_repository
+
+    def collect_new_posts(self) -> list[CollectedPost]:
+        all_posts: list[CollectedPost] = []
+        for repository in self._repositories:
+            try:
+                all_posts.extend(repository.fetch())
+            except Exception:
+                logger.exception("Repository fetch failed: %s", repository)
+
+        deduped: dict[str, CollectedPost] = {}
+        for post in all_posts:
+            deduped[post.id] = post
+
+        new_posts = [
+            post
+            for post in deduped.values()
+            if not self._seen_post_repository.has(post.source, post.id)
+        ]
+
+        today = date.today()
+        for post in new_posts:
+            self._raw_archive_repository.append(post, today)
+
+        return new_posts

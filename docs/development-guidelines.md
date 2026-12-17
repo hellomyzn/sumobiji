@@ -41,11 +41,11 @@ controller → service → repository
 
 ### ファイル配置
 
-テストは`tests/`配下に、`src/`と対応するディレクトリ構造で配置する。
+テストは`src/tests/`配下に、`src/`と対応するディレクトリ構造で配置する。
 
 ```
-src/service/collector_service.py       →  tests/service/test_collector_service.py
-src/repository/seen_post_repository.py →  tests/repository/test_seen_post_repository.py
+src/service/collector_service.py       →  src/tests/service/test_collector_service.py
+src/repository/seen_post_repository.py →  src/tests/repository/test_seen_post_repository.py
 ```
 
 ### モックの作り方

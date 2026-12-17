@@ -1,0 +1,27 @@
+services:
+  workspace:
+    container_name: ${PROJECT_NAME:-sumobiji}
+    build:
+      context: .
+      dockerfile: ./infra/docker/python/Dockerfile
+      args:
+        USER_NAME: ${USER_NAME:-myzn}
+        GROUP_NAME: ${GROUP_NAME:-myzn}
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+        WORKDIR: ${WORKDIR:-/home/myzn/workspace}
+        TZ: ${TZ:-Asia/Tokyo}
+    working_dir: ${WORKDIR:-/home/myzn/workspace}
+    tty: true
+    env_file:
+      - .env
+    volumes:
+      - type: bind
+        source: ./src
+        target: ${WORKDIR:-/home/myzn/workspace}
+      - type: bind
+        source: ${FOOTPRINTS_DIR}
+        target: ${WORKDIR:-/home/myzn/workspace}/footprints
+    environment:
+      - TZ=${TZ:-Asia/Tokyo}
+      - FOOTPRINTS_DIR=${WORKDIR:-/home/myzn/workspace}/footprints

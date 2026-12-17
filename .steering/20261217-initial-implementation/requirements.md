@@ -17,7 +17,7 @@
 11. `src/controller/daily_controller.py`: 上記を束ねるフェーズ制御
 12. `src/main.py`: DI配線・エントリポイント
 13. `.github/workflows/daily.yml`: GitHub Actions cron(footprints checkoutとcommit & push含む)
-14. `tests/`: service層・repository層のユニットテスト
+14. `src/tests/`: service層・repository層のユニットテスト
 
 ## 受け入れ条件
 

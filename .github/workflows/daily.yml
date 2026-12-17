@@ -1,0 +1,58 @@
+name: Daily business idea digest
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # 09:00 JST
+  workflow_dispatch:
+
+concurrency:
+  group: sumobiji
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out footprints repository
+        uses: actions/checkout@v4
+        with:
+          repository: hellomyzn/footprints
+          path: footprints
+          token: ${{ secrets.FOOTPRINTS_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: src
+        run: |
+          pip install poetry
+          poetry install --no-root
+
+      - name: Run daily job
+        working-directory: src
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          FOOTPRINTS_DIR: ${{ github.workspace }}/footprints/sumobiji
+        run: poetry run python main.py
+
+      - name: Commit footprints updates
+        working-directory: footprints
+        env:
+          GIT_AUTHOR_NAME: ${{ secrets.FOOTPRINTS_AUTHOR_NAME }}
+          GIT_AUTHOR_EMAIL: ${{ secrets.FOOTPRINTS_AUTHOR_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.FOOTPRINTS_AUTHOR_NAME }}
+          GIT_COMMITTER_EMAIL: ${{ secrets.FOOTPRINTS_AUTHOR_EMAIL }}
+        run: |
+          if ! git diff --quiet || [ -n "$(git status --porcelain sumobiji)" ]; then
+            git add sumobiji
+            git commit -m "update: sumobiji daily digest"
+            git push
+          fi

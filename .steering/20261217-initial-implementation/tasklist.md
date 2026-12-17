@@ -39,10 +39,10 @@
 
 ## テスト
 
-- [ ] `tests/service/test_collector_service.py`
-- [ ] `tests/service/test_analyzer_service.py`(Geminiはモック)
-- [ ] `tests/service/test_notify_service.py`
-- [ ] `tests/repository/test_seen_post_repository.py`(`tmp_path`使用)
+- [ ] `src/tests/service/test_collector_service.py`
+- [ ] `src/tests/service/test_analyzer_service.py`(Geminiはモック)
+- [ ] `src/tests/service/test_notify_service.py`
+- [ ] `src/tests/repository/test_seen_post_repository.py`(`tmp_path`使用)
 
 ## CI / 運用
 

@@ -30,7 +30,13 @@ class CollectorService:
 
         deduped: dict[str, CollectedPost] = {}
         for post in all_posts:
-            deduped[post.id] = post
+            existing = deduped.get(post.id)
+            if existing is None:
+                deduped[post.id] = post
+            else:
+                existing.matched_keywords = list(
+                    dict.fromkeys(existing.matched_keywords + post.matched_keywords)
+                )
 
         new_posts = [
             post

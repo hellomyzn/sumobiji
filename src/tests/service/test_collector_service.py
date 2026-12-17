@@ -35,8 +35,15 @@ class FakeRawArchiveRepository:
         self.appended.append(post)
 
 
-def _post(post_id: str, source: str = "hackernews") -> CollectedPost:
-    return CollectedPost(id=post_id, source=source, text="text", url="url", created_at="2026-12-17")
+def _post(post_id: str, source: str = "hackernews", matched_keywords: list[str] | None = None) -> CollectedPost:
+    return CollectedPost(
+        id=post_id,
+        source=source,
+        text="text",
+        url="url",
+        created_at="2026-12-17",
+        matched_keywords=matched_keywords or [],
+    )
 
 
 @pytest.mark.parametrize(
@@ -68,6 +75,18 @@ def test_collect_new_posts_dedupes_across_repositories():
     new_posts = service.collect_new_posts()
 
     assert len(new_posts) == 1
+
+
+def test_collect_new_posts_merges_matched_keywords_on_duplicate():
+    repo_a = FakeSourceRepository([_post("p1", matched_keywords=["kw1"])])
+    repo_b = FakeSourceRepository([_post("p1", matched_keywords=["kw2"])])
+    seen_repo = FakeSeenPostRepository()
+    raw_repo = FakeRawArchiveRepository()
+    service = CollectorService([repo_a, repo_b], seen_repo, raw_repo)
+
+    new_posts = service.collect_new_posts()
+
+    assert new_posts[0].matched_keywords == ["kw1", "kw2"]
 
 
 def test_collect_new_posts_continues_when_repository_raises():

@@ -69,6 +69,7 @@ class BlueskyRepository:
                     url=f"https://bsky.app/profile/{author_handle}/post/{uri.split('/')[-1]}",
                     created_at=record.get("createdAt", ""),
                     raw=item,
+                    matched_keywords=[keyword],
                 )
             )
         return posts

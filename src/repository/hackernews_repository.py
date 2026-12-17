@@ -44,6 +44,7 @@ class HackernewsRepository:
                     url=hit.get("story_url") or f"https://news.ycombinator.com/item?id={object_id}",
                     created_at=hit.get("created_at", ""),
                     raw=hit,
+                    matched_keywords=[keyword],
                 )
             )
         return posts

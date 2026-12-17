@@ -9,3 +9,4 @@ class CollectedPost:
     url: str
     created_at: str
     raw: dict = field(default_factory=dict)
+    matched_keywords: list[str] = field(default_factory=list)

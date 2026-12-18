@@ -87,7 +87,7 @@ sequenceDiagram
 
 ## ワークフロー設計
 
-- cron: `0 0 * * 1`(毎週月曜 09:00 JST)+ `workflow_dispatch`
+- cron: `0 0 * * 6`(毎週土曜 09:00 JST)+ `workflow_dispatch`
 - `daily.yml`と同じく`footprints`をcheckout(読み取りのみ、commitステップは不要)
 - 新規に`permissions: issues: write`を追加
 - 実行コマンド: `poetry run python main_keyword_tuning.py`

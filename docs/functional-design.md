@@ -237,7 +237,7 @@ controller → service → repository
 
 `make keyword`(ローカルDocker起動+ホスト側`claude -p`)は手順が重く廃止した。Stage3が毎日蓄積する`keyword_scores.json`をもとに、週1回Geminiがキーワードの見直し要否を自動判断し、対応が必要な場合のみGitHub Issueを自動作成する。
 
-- **トリガー**: `.github/workflows/keyword-tuning.yml`の週次cron(毎週月曜09:00 JST)+ `workflow_dispatch`
+- **トリガー**: `.github/workflows/keyword-tuning.yml`の週次cron(毎週土曜09:00 JST)+ `workflow_dispatch`
 - **入力**: `footprints/sumobiji/keyword_analysis/keyword_scores.json`(累積データ)+ `config/keywords.py`の現行キーワード一覧(0ヒットのキーワードも検討対象にするため)
 - **処理**: `KeywordTuningService`がGeminiに累積データと現行キーワード一覧をそのまま渡し、REMOVE候補(削除/言い換え/分割の具体案)・様子見・良好への分類と、全体としての対応要否(`action_required`)を構造化JSONで取得する。固定閾値による機械的分類は行わない
 - **Issue作成**: `action_required=true`の場合のみ、`GithubIssueRepository`がGitHub REST API(`GITHUB_TOKEN`)で`keyword-tuning`ラベル付きのIssueを作成する(テンプレートは`.steering/20261218-keyword-tuning-routine/requirements.md`参照)

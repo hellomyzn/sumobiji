@@ -20,7 +20,10 @@ def call_with_retry(fn: Callable[[], T], *, source: str, alert_notifier: AlertNo
     wait_seconds = INITIAL_BACKOFF_SECONDS
     while True:
         try:
-            return fn()
+            result = fn()
+            if attempt > 1:
+                alert_notifier.notify_retry_succeeded(source=source, attempt=attempt)
+            return result
         except errors.APIError as error:
             retryable = error.code in RETRYABLE_CODES_BELOW_500 or error.code >= 500
             if not retryable or attempt >= MAX_ATTEMPTS:

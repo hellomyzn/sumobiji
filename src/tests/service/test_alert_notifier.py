@@ -46,6 +46,17 @@ def test_notify_retry_increments_count_and_sends_message():
     assert "503" in content
 
 
+def test_notify_retry_succeeded_sends_message():
+    alert_notifier, discord_notifier = _notifier()
+
+    alert_notifier.notify_retry_succeeded(source="analyzer_service", attempt=2)
+
+    content = discord_notifier.sent[0][1]["content"]
+    assert "成功" in content
+    assert "ドラフトアイデア生成" in content
+    assert "analyzer_service" in content
+
+
 def test_notify_step_failed_includes_run_url():
     alert_notifier, discord_notifier = _notifier()
 

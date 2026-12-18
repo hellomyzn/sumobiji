@@ -32,6 +32,14 @@ def test_call_with_retry_retries_on_503_then_succeeds(alert_notifier, mocker):
     assert alert_notifier.retry_count == 1
     assert alert_notifier.retries[0]["source"] == "test"
     assert alert_notifier.retries[0]["attempt"] == 1
+    assert len(alert_notifier.retry_successes) == 1
+    assert alert_notifier.retry_successes[0]["attempt"] == 2
+
+
+def test_call_with_retry_does_not_notify_success_when_first_attempt_succeeds(alert_notifier):
+    call_with_retry(lambda: "ok", source="test", alert_notifier=alert_notifier)
+
+    assert alert_notifier.retry_successes == []
 
 
 def test_call_with_retry_raises_immediately_on_non_retryable_code(alert_notifier, mocker):

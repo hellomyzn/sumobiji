@@ -44,6 +44,14 @@ class AlertNotifier:
         )
         self._send(content)
 
+    def notify_retry_succeeded(self, *, source: str, attempt: int) -> None:
+        content = alert_messages.RETRY_SUCCEEDED.format(
+            process_label=alert_messages.process_label(source),
+            source=source,
+            attempt=attempt,
+        )
+        self._send(content)
+
     def notify_step_failed(self, *, source: str, error: str) -> None:
         content = alert_messages.STEP_FAILED.format(
             process_label=alert_messages.process_label(source),

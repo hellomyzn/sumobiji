@@ -5,6 +5,7 @@ class FakeAlertNotifier:
     def __init__(self) -> None:
         self.retry_count = 0
         self.retries: list[dict] = []
+        self.retry_successes: list[dict] = []
         self.step_failures: list[dict] = []
         self.run_started = False
         self.crashes: list[str] = []
@@ -17,6 +18,9 @@ class FakeAlertNotifier:
     def notify_retry(self, **kwargs) -> None:
         self.retry_count += 1
         self.retries.append(kwargs)
+
+    def notify_retry_succeeded(self, **kwargs) -> None:
+        self.retry_successes.append(kwargs)
 
     def notify_step_failed(self, **kwargs) -> None:
         self.step_failures.append(kwargs)

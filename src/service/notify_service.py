@@ -101,7 +101,7 @@ class NotifyService:
         step_lines = "\n".join(f"- {line}" for line in idea.validation_step)
         url_lines = "\n".join(f"- {url}" for url in idea.source_urls) or "- なし"
         return (
-            f"# {idea.idea}\n\n"
+            f"# 💡 {idea.idea}\n\n"
             f"### 課題\n{pain_lines}\n\n"
             f"### 初期検証方法\n{step_lines}\n\n"
             f"### 元ネタ\n{url_lines}"

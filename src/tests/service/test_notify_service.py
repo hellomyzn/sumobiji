@@ -26,7 +26,7 @@ def test_build_discord_messages_returns_header_plus_one_per_idea():
     assert "hackernews: 2件" in header
 
     idea_message = messages[1]["content"]
-    assert idea_message.startswith("# idea name")
+    assert idea_message.startswith("# 💡 idea name")
     assert "### 課題" in idea_message
     assert "- pain 1" in idea_message
     assert "- pain 2" in idea_message
@@ -54,8 +54,8 @@ def test_build_discord_messages_returns_one_message_per_idea():
     messages = service.build_discord_messages(ideas, datetime(2026, 12, 17, 9, 30), {})
 
     assert len(messages) == 3
-    assert messages[1]["content"].startswith("# idea 1")
-    assert messages[2]["content"].startswith("# idea 2")
+    assert messages[1]["content"].startswith("# 💡 idea 1")
+    assert messages[2]["content"].startswith("# 💡 idea 2")
 
 
 def test_build_review_messages_ranks_by_total_score_descending():

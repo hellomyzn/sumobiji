@@ -1,6 +1,6 @@
 import logging
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview
@@ -61,14 +61,15 @@ class DailyController:
             logger.info("No ideas generated. Skipping notification.")
             return
 
+        run_at = datetime.now()
         today = date.today()
-        self._idea_archive_repository.save(ideas, today)
+        self._idea_archive_repository.save(ideas, run_at)
 
         source_counts = Counter(post.source for post in posts)
-        messages = self._notify_service.build_discord_messages(ideas, today, dict(source_counts))
+        messages = self._notify_service.build_discord_messages(ideas, run_at, dict(source_counts))
         self._discord_notifier.send_all(self._discord_webhook_url, messages)
 
-        reviews = self._review_ideas(ideas, posts, today)
+        reviews = self._review_ideas(ideas, posts, run_at)
         self._analyze_keywords(posts, reviews, today)
 
         today_str = today.isoformat()
@@ -78,19 +79,15 @@ class DailyController:
             self._seen_post_repository.prune_old(source)
 
     def _review_ideas(
-        self, ideas: list[BusinessIdea], posts: list[CollectedPost], today: date
+        self, ideas: list[BusinessIdea], posts: list[CollectedPost], run_at: datetime
     ) -> list[IdeaReview]:
-        if self._review_archive_repository.exists(today):
-            logger.info("Ideas already reviewed today. Skipping review step.")
-            return []
-
         reviews = self._review_service.review(ideas, posts)
         if not reviews:
             logger.info("No reviews generated. Skipping review notification.")
             return []
 
-        self._review_archive_repository.save(reviews, today)
-        review_messages = self._notify_service.build_review_messages(reviews, today)
+        self._review_archive_repository.save(reviews, run_at)
+        review_messages = self._notify_service.build_review_messages(reviews, run_at)
         self._discord_notifier.send_all(self._discord_review_webhook_url, review_messages)
         return reviews
 

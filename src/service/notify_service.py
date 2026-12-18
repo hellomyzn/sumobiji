@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview
@@ -12,11 +12,14 @@ class NotifyService:
     def build_discord_messages(
         self,
         ideas: list[BusinessIdea],
-        today: date,
+        run_at: datetime,
         source_counts: dict[str, int],
     ) -> list[dict]:
         footer_text = " / ".join(f"{source}: {count}件" for source, count in source_counts.items())
-        header = f"# 📈 今日のスモールビジネスアイデア ({today.isoformat()})\n{len(ideas)}件のドラフトアイデア"
+        header = (
+            f"# 📈 今日のスモールビジネスアイデア ({run_at.strftime('%Y-%m-%d %H:%M')})\n"
+            f"{len(ideas)}件のドラフトアイデア"
+        )
         if footer_text:
             header += f"\n-# {footer_text}"
 
@@ -24,8 +27,11 @@ class NotifyService:
         messages.extend({"content": self._format_idea(idea)} for idea in ideas)
         return messages
 
-    def build_review_messages(self, reviews: list[IdeaReview], today: date) -> list[dict]:
-        header = f"# 🔍 アイデア精査結果 ({today.isoformat()})\n-# {len(reviews)}件を精査(Gemini自動)"
+    def build_review_messages(self, reviews: list[IdeaReview], run_at: datetime) -> list[dict]:
+        header = (
+            f"# 🔍 アイデア精査結果 ({run_at.strftime('%Y-%m-%d %H:%M')})\n"
+            f"-# {len(reviews)}件を精査(Gemini自動)"
+        )
         ranked = sorted(reviews, key=lambda r: r.scores.total, reverse=True)
 
         messages = [{"content": header}]

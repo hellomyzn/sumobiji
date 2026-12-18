@@ -10,20 +10,22 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 1. リポジトリ直下の`.env`を読み、`FOOTPRINTS_DIR`と`DISCORD_REVIEW_WEBHOOK_URL`の値を取得する(値そのものは出力しない)。
 2. いずれかが空の場合は、ユーザーに「`.env`に`DISCORD_REVIEW_WEBHOOK_URL`を設定してください」と伝えて終了する。
-3. `footprints`リポジトリ(`$FOOTPRINTS_DIR`の親ディレクトリ)で`git pull`を実行する。GitHub Actionsが自動精査(Gemini)で先に`reviewed/<date>.json`を書き込んでいる場合があるため、ローカルのクローンを最新化してから未精査日付を判定する。
+3. `footprints`リポジトリ(`$FOOTPRINTS_DIR`の親ディレクトリ)で`git pull`を実行する。GitHub Actionsが自動精査(Gemini)で先に`reviewed/<run_at>.json`を書き込んでいる場合があるため、ローカルのクローンを最新化してから未精査分を判定する。
 
-## ステップ2: 未精査の日付を特定
+## ステップ2: 未精査の実行(ファイル名=実行時刻)を特定
 
-1. `$FOOTPRINTS_DIR/ideas/*.json` のファイル一覧(日付)を取得する。
-2. `$FOOTPRINTS_DIR/reviewed/*.json` のファイル一覧(日付)を取得する。
-3. ideasにあってreviewedにない日付(=未精査)を古い順にリストアップする。
-4. 未精査の日付が0件なら「精査対象のアイデアはありません」とユーザーに伝えて終了する。
+ファイル名は`ideas/`・`reviewed/`とも実行時刻(例: `2026-12-18T09-00-00`)で、1回の実行ごとに1ファイルになる(同じ日に複数回実行されていても、それぞれ別ファイル)。
 
-## ステップ3: 各日付のアイデアを精査
+1. `$FOOTPRINTS_DIR/ideas/*.json` のファイル名一覧(拡張子を除いた部分、以下「ファイル名」)を取得する。
+2. `$FOOTPRINTS_DIR/reviewed/*.json` のファイル名一覧を取得する。
+3. ideasにあってreviewedにないファイル名(=未精査の実行)を古い順にリストアップする。
+4. 未精査の実行が0件なら「精査対象のアイデアはありません」とユーザーに伝えて終了する。
 
-未精査の日付ごとに、以下を行う。
+## ステップ3: 各実行のアイデアを精査
 
-1. `$FOOTPRINTS_DIR/ideas/<date>.json` を読み込む(`pain_point: list[str]`, `idea: str`, `validation_step: list[str]`, `source_urls: list[str]`を持つ配列)。
+未精査の実行ごとに、以下を行う。
+
+1. `$FOOTPRINTS_DIR/ideas/<ファイル名>.json` を読み込む(`pain_point: list[str]`, `idea: str`, `validation_step: list[str]`, `source_urls: list[str]`を持つ配列)。
 2. 各アイデアについて、`source_urls`のうち1〜2件を`WebFetch`で確認し、投稿の文脈(本当にそのペインが存在するか、既に競合サービスが話題になっていないか等)を把握する。全URLを律儀に全部見る必要はない。
 3. 各アイデアを以下の観点で1〜5点で採点し、総合判定(`pursue` / `maybe` / `drop`)とその理由(2〜3文)をつける。
    - 市場トレンド適合性
@@ -42,7 +44,7 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 ヘッダーメッセージ例:
 ```
-# 🔍 アイデア精査結果 (<date>)
+# 🔍 アイデア精査結果 (<run_atを"YYYY-MM-DD HH:MM"形式にしたもの>)
 <件数>件を精査しました
 ```
 
@@ -75,11 +77,10 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 ## ステップ5: 精査済みとして記録
 
-その日付の全メッセージ投稿が成功したら、`$FOOTPRINTS_DIR/reviewed/<date>.json`に以下の形式で保存する(投稿に失敗した場合は書き込まず、次回`/review-ideas`実行時に再試行できるようにする)。
+その実行の全メッセージ投稿が成功したら、`$FOOTPRINTS_DIR/reviewed/<ファイル名>.json`(ファイル名はステップ2で特定した`ideas/<ファイル名>.json`と同じもの)に以下の形式で保存する(投稿に失敗した場合は書き込まず、次回`/review-ideas`実行時に再試行できるようにする)。
 
 ```json
 {
-  "date": "<date>",
   "reviewed_at": "<ISO8601タイムスタンプ>",
   "reviews": [
     {
@@ -98,4 +99,4 @@ description: footprintsに溜まった未精査のビジネスアイデアを批
 
 ## ステップ6: 完了報告
 
-精査した日付数・アイデア数・上位の判定(pursue件数など)を簡潔にユーザーへ報告する。Discord投稿内容を再度チャットに貼り直す必要はない。
+精査した実行数・アイデア数・上位の判定(pursue件数など)を簡潔にユーザーへ報告する。Discord投稿内容を再度チャットに貼り直す必要はない。

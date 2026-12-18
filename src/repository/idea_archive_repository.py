@@ -1,6 +1,6 @@
 import json
 from dataclasses import asdict
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 from model.idea import BusinessIdea
@@ -11,16 +11,17 @@ class IdeaArchiveRepository:
         self._ideas_dir = Path(footprints_dir) / "ideas"
         self._ideas_dir.mkdir(parents=True, exist_ok=True)
 
-    def save(self, ideas: list[BusinessIdea], today: date | None = None) -> None:
-        today = today or date.today()
+    def save(self, ideas: list[BusinessIdea], run_at: datetime | None = None) -> None:
+        run_at = run_at or datetime.now()
+        stem = run_at.strftime("%Y-%m-%dT%H-%M-%S")
         payload = [asdict(idea) for idea in ideas]
-        (self._ideas_dir / f"{today.isoformat()}.json").write_text(
+        (self._ideas_dir / f"{stem}.json").write_text(
             json.dumps(payload, ensure_ascii=False, indent=2)
         )
-        (self._ideas_dir / f"{today.isoformat()}.md").write_text(self._to_markdown(ideas, today))
+        (self._ideas_dir / f"{stem}.md").write_text(self._to_markdown(ideas, run_at))
 
-    def _to_markdown(self, ideas: list[BusinessIdea], today: date) -> str:
-        lines = [f"# スモールビジネスアイデア ({today.isoformat()})", ""]
+    def _to_markdown(self, ideas: list[BusinessIdea], run_at: datetime) -> str:
+        lines = [f"# スモールビジネスアイデア ({run_at.strftime('%Y-%m-%d %H:%M')})", ""]
         for idea in ideas:
             lines.append(f"## {idea.idea}")
             lines.append("### 課題")

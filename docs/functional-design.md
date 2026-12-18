@@ -21,13 +21,13 @@ graph TD
     New -- Yes --> Analyzer[service/analyzer_service.py<br/>Gemini API 無料枠で分析]
     Analyzer --> Ideas[ビジネスアイデア一覧]
     Ideas --> IdeaRepo[repository/idea_archive_repository.py]
-    IdeaRepo --> IdeaFile[(footprints/sumobiji/ideas/YYYY-MM-DD.json)]
+    IdeaRepo --> IdeaFile[(footprints/sumobiji/ideas/&lt;run_at&gt;.json)]
     Ideas --> NotifyService[service/notify_service.py]
     NotifyService --> DiscordNotifier[notifier/discord_notifier.py]
     DiscordNotifier --> Discord[(DISCORD_WEBHOOK_URL)]
     Ideas --> ReviewService[service/review_service.py<br/>Gemini呼び出し2回目]
     ReviewService --> ReviewRepo[repository/review_archive_repository.py]
-    ReviewRepo --> ReviewFile[(footprints/sumobiji/reviewed/date.json)]
+    ReviewRepo --> ReviewFile[(footprints/sumobiji/reviewed/&lt;run_at&gt;.json)]
     ReviewService --> ReviewNotify[(DISCORD_REVIEW_WEBHOOK_URL)]
     Collected --> KeywordService[service/keyword_analysis_service.py<br/>Gemini呼び出し3回目]
     ReviewService --> KeywordService
@@ -45,9 +45,9 @@ graph TD
 4. `collector_service`が`seen_post_repository`経由で`footprints/sumobiji/seen_ids.json`の既読IDと突合し、新規投稿のみを抽出する
 5. 新規投稿が0件なら、LLM呼び出し・Discord通知を行わず終了する(ただし`footprints`へのコミットは既読ID更新がなければスキップ)
 6. 新規投稿があれば、`analyzer_service`がGemini APIに投稿一覧を渡し、構造化されたアイデア一覧を取得する
-7. `idea_archive_repository`がアイデア一覧を`footprints/sumobiji/ideas/YYYY-MM-DD.json`(+人が読みやすいMarkdown版)として保存する
+7. `idea_archive_repository`がアイデア一覧を`footprints/sumobiji/ideas/<run_at>.json`(+人が読みやすいMarkdown版)として保存する。`run_at`は実行時刻(秒まで)で、同日に複数回実行しても実行ごとに別ファイルになる
 8. `notify_service`がアイデア一覧をDiscord向けのメッセージ形式に整形し、`notifier/discord_notifier.py`がWebhook送信する
-9. `review_service`がGemini APIにドラフトアイデア一覧(元ネタの投稿本文つき)を渡し、採点(トレンド適合性・実現可能性・需要の根拠・差別化、各1〜5点)と判定(pursue/maybe/drop)を取得する。結果は`review_archive_repository`が`footprints/sumobiji/reviewed/<date>.json`に保存し、`DISCORD_REVIEW_WEBHOOK_URL`に通知する(当日分が既に存在する場合はスキップ)
+9. `review_service`がGemini APIにドラフトアイデア一覧(元ネタの投稿本文つき)を渡し、採点(トレンド適合性・実現可能性・需要の根拠・差別化、各1〜5点)と判定(pursue/maybe/drop)を取得する。結果は`review_archive_repository`が同じ`run_at`で`footprints/sumobiji/reviewed/<run_at>.json`に保存し、`DISCORD_REVIEW_WEBHOOK_URL`に通知する(実行ごとに毎回レビューする。同日の既存レビューがあってもスキップしない)
 10. `keyword_analysis_service`が、収集投稿を`matched_keywords`でグルーピングし、キーワードごとにサンプルをGeminiでノイズ判定(relevant/ambiguous/noise)する。あわせて、9.の精査結果の`source_urls`と突合し、キーワードごとの「アイデア紐付きスコア」をコード側で算出する
 11. `keyword_score_repository`が日次スナップショット(`keyword_analysis/<date>.json|.md`)と累積データ(`keyword_analysis/keyword_scores.json`)を保存し、`DISCORD_KEYWORD_WEBHOOK_URL`に通知する
 12. `seen_post_repository`が新規投稿のIDを既読リストに追加し、`footprints/sumobiji/seen/<source>.json`を更新する(30日より古いIDは削除)
@@ -74,10 +74,10 @@ footprints/sumobiji/
 │   └── bluesky/
 │       └── 2026-12-17.jsonl   # Bluesky固有フィールド(author handle, like_count等)も保持
 ├── ideas/                      # LLM分析結果(ドラフト)の履歴(ソース非依存・共通フォーマット)
-│   ├── 2026-12-17.json
-│   └── 2026-12-17.md
+│   ├── 2026-12-17T09-00-00.json   # ファイル名は実行時刻(run_at)。同日複数回実行でも別ファイル
+│   └── 2026-12-17T09-00-00.md
 ├── reviewed/                   # アイデア精査結果(Gemini自動 or /review-ideas手動)
-│   └── 2026-12-17.json
+│   └── 2026-12-17T09-00-00.json   # 対応するideasファイルと同じrun_atで紐付く
 └── keyword_analysis/           # キーワード評価(日次スナップショット+累積)
     ├── 2026-12-17.json
     ├── 2026-12-17.md
@@ -86,7 +86,7 @@ footprints/sumobiji/
 
 - `seen/<source>.json`: 重複除外だけに使う最小限のID台帳。ソースごとに別ファイルにすることで、1ソースの障害や肥大化が他ソースに影響しない
 - `raw/<source>/<date>.jsonl`: パイプライン共通の`CollectedPost`(id, source, text, url, created_at)だけでなく、各`repository`が取得できた**そのソース固有の生データ**をそのまま1行1JSONで保存する。将来「HNのpoints数で足切りする」「Blueskyのいいね数を重みにする」といった分析を行う際も、再取得せずこのアーカイブから遡れる
-- `ideas/<date>.json` / `.md`: ソースをまたいで統合されたLLM分析結果。ソースが増えてもこのフォーマットは変わらない
+- `ideas/<run_at>.json` / `.md`: ソースをまたいで統合されたLLM分析結果。ファイル名は実行時刻(`run_at`、秒まで)で、同日に複数回実行しても実行ごとに別ファイルになる。ソースが増えてもこのフォーマットは変わらない
 - 新しいソース(例: `threads`)を追加する場合、`seen/threads.json`と`raw/threads/`を新設するだけでよく、既存ソースのファイル・スキーマには一切影響しない
 
 ## データモデル
@@ -129,7 +129,7 @@ footprints/sumobiji/
 
 Discord通知は1メッセージに全アイデアを詰め込まず、ヘッダー1通+アイデアごとに1通の複数メッセージに分けて送信する(`#`/`###`の見出しと箇条書きで構成)。
 
-### アイデア履歴アーカイブ (`footprints/sumobiji/ideas/YYYY-MM-DD.json` / `.md`)
+### アイデア履歴アーカイブ (`footprints/sumobiji/ideas/<run_at>.json` / `.md`)
 
 - JSON: `BusinessIdea`のリストをそのまま配列で保存(機械可読、将来の再分析・集計用)
 - Markdown: 同じ内容を人間が読みやすい形式(見出し+箇条書き)で保存し、Obsidian等でも閲覧できるようにする
@@ -196,8 +196,8 @@ controller → service → repository
 - `repository/`: 外部I/Oの実装(HTTP API呼び出し、footprintsファイルの読み書き)。インターフェース(Pythonでは`Protocol`)経由でserviceに注入し、テスト時はモックに差し替え可能にする
   - `seen_post_repository.py`: `seen/<source>.json`の読み書き(重複除外専用)
   - `raw_archive_repository.py`: `raw/<source>/<date>.jsonl`への生データ追記(ソース固有フィールドを保持)
-  - `idea_archive_repository.py`: `ideas/<date>.json` / `.md`への分析結果保存
-  - `review_archive_repository.py`: `reviewed/<date>.json`への精査結果保存・精査済み判定
+  - `idea_archive_repository.py`: `ideas/<run_at>.json` / `.md`への分析結果保存
+  - `review_archive_repository.py`: `reviewed/<run_at>.json`への精査結果保存
   - `keyword_score_repository.py`: `keyword_analysis/<date>.json|.md`(日次)・`keyword_scores.json`(累積)への保存
 - `notifier/`: Discord Webhook HTTP通信の詳細。`service`からのみ利用され、`repository`とは交差しない
 - `model/`: `CollectedPost` / `BusinessIdea` / `IdeaReview` / `KeywordStat` などのデータクラス定義
@@ -210,17 +210,17 @@ controller → service → repository
 
 ### 自動精査(`service/review_service.py`、毎日・GitHub Actions)
 
-- **入力**: その日生成されたドラフトアイデア一覧 + 元ネタの投稿本文(`CollectedPost.text`)
+- **入力**: その実行で生成されたドラフトアイデア一覧 + 元ネタの投稿本文(`CollectedPost.text`)
 - **処理**: Gemini APIに1回のプロンプトでまとめて渡し、4観点(トレンド適合性・実現可能性・需要の根拠・差別化、各1〜5点)で採点、総合判定(pursue/maybe/drop)と批評を取得する
 - **出力**: `DISCORD_REVIEW_WEBHOOK_URL`へ、ヘッダー1通+アイデアごとに1通(スコア降順)で通知する
-- **記録**: `footprints/sumobiji/reviewed/<date>.json`(`reviewed_by: "gemini"`)。既に当日分が存在する場合は重複実行しない
+- **記録**: `footprints/sumobiji/reviewed/<run_at>.json`(`reviewed_by: "gemini"`)。`run_at`はドラフト生成時と同じ実行時刻で、ドラフト保存ファイルと1:1で紐付く。実行のたびに必ずレビューする(同日の既存レビューがあってもスキップしない)
 
 ### 手動フォールバック(`/review-ideas`、ローカルClaude Code)
 
 - **トリガー**: ユーザーが手動で`/review-ideas`(`.claude/commands/review-ideas.md`)を実行する。GitHub Actionsには組み込まない
-- **入力**: `footprints/sumobiji/ideas/<date>.json`のうち、`footprints/sumobiji/reviewed/<date>.json`が存在しない(=自動精査が失敗した、または未精査の)日付。実行前に`footprints`を`git pull`してから判定する
+- **入力**: `footprints/sumobiji/ideas/*.json`のうち、同じファイル名(`run_at`)の`footprints/sumobiji/reviewed/*.json`が存在しないもの(=自動精査が失敗した、または未精査の実行)。実行前に`footprints`を`git pull`してから判定する
 - **処理**: 追加のLLM API呼び出しは行わず、Claude Code自身の推論で採点し、`source_urls`の一部を`WebFetch`で確認してグラウンディングする
-- **記録**: 同じく`footprints/sumobiji/reviewed/<date>.json`(`reviewed_by: "claude"`)
+- **記録**: 同じく`footprints/sumobiji/reviewed/<run_at>.json`(`reviewed_by: "claude"`)
 
 ## Stage3: キーワード精度評価 (`service/keyword_analysis_service.py`、毎日・GitHub Actions)
 

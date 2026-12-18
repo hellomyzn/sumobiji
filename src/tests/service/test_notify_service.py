@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview, ReviewScores
@@ -18,11 +18,11 @@ def test_build_discord_messages_returns_header_plus_one_per_idea():
         )
     ]
 
-    messages = service.build_discord_messages(ideas, date(2026, 12, 17), {"hackernews": 2})
+    messages = service.build_discord_messages(ideas, datetime(2026, 12, 17, 9, 30), {"hackernews": 2})
 
     assert len(messages) == 2
     header = messages[0]["content"]
-    assert "2026-12-17" in header
+    assert "2026-12-17 09:30" in header
     assert "hackernews: 2件" in header
 
     idea_message = messages[1]["content"]
@@ -39,7 +39,7 @@ def test_build_discord_messages_handles_no_source_urls():
     service = NotifyService()
     ideas = [BusinessIdea(pain_point=["pain"], idea="idea", validation_step=["step"], source_urls=[])]
 
-    messages = service.build_discord_messages(ideas, date(2026, 12, 17), {})
+    messages = service.build_discord_messages(ideas, datetime(2026, 12, 17, 9, 30), {})
 
     assert "なし" in messages[1]["content"]
 
@@ -51,7 +51,7 @@ def test_build_discord_messages_returns_one_message_per_idea():
         BusinessIdea(pain_point=["c"], idea="idea 2", validation_step=["d"], source_urls=[]),
     ]
 
-    messages = service.build_discord_messages(ideas, date(2026, 12, 17), {})
+    messages = service.build_discord_messages(ideas, datetime(2026, 12, 17, 9, 30), {})
 
     assert len(messages) == 3
     assert messages[1]["content"].startswith("# idea 1")
@@ -79,9 +79,10 @@ def test_build_review_messages_ranks_by_total_score_descending():
         reasoning="strong",
     )
 
-    messages = service.build_review_messages([low, high], date(2026, 12, 17))
+    messages = service.build_review_messages([low, high], datetime(2026, 12, 17, 9, 30))
 
     assert len(messages) == 3
+    assert "2026-12-17 09:30" in messages[0]["content"]
     assert "high" in messages[1]["content"]
     assert "[18/20]" in messages[1]["content"]
     assert "pursue" in messages[1]["content"]

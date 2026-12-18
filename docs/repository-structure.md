@@ -36,8 +36,8 @@ sumobiji/
 │   │   ├── bluesky_repository.py           Bluesky searchPosts(アプリパスワード認証)
 │   │   ├── seen_post_repository.py         footprints/sumobiji/seen/<source>.json
 │   │   ├── raw_archive_repository.py       footprints/sumobiji/raw/<source>/<date>.jsonl
-│   │   ├── idea_archive_repository.py      footprints/sumobiji/ideas/<date>.json|.md
-│   │   ├── review_archive_repository.py    footprints/sumobiji/reviewed/<date>.json
+│   │   ├── idea_archive_repository.py      footprints/sumobiji/ideas/<run_at>.json|.md
+│   │   ├── review_archive_repository.py    footprints/sumobiji/reviewed/<run_at>.json
 │   │   ├── keyword_score_repository.py     footprints/sumobiji/keyword_analysis/
 │   │   └── github_issue_repository.py      GitHub REST API(Issue作成、`GITHUB_TOKEN`)
 │   ├── notifier/
@@ -89,10 +89,10 @@ footprints/sumobiji/
 │   ├── hackernews/<date>.jsonl
 │   └── bluesky/<date>.jsonl
 ├── ideas/
-│   ├── <date>.json
-│   └── <date>.md
-├── reviewed/              # Stage2(自動Gemini or /review-ideas手動)の精査結果・精査済みマーカー
-│   └── <date>.json
+│   ├── <run_at>.json      # run_atは実行時刻(秒まで)。同日複数回実行でも別ファイル
+│   └── <run_at>.md
+├── reviewed/              # Stage2(自動Gemini or /review-ideas手動)の精査結果。対応するideasと同じrun_atで紐付く
+│   └── <run_at>.json
 └── keyword_analysis/      # Stage3 キーワード評価
     ├── <date>.json
     ├── <date>.md

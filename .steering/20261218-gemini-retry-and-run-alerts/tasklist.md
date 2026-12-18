@@ -18,8 +18,8 @@
 - [x] 14. 既存テストの更新: `test_analyzer_service.py` / `test_review_service.py` / `test_keyword_analysis_service.py` / `test_keyword_tuning_service.py` / `test_collector_service.py`のコンストラクタ呼び出しに`alert_notifier`(スタブ/モック)を追加
 - [x] 15. 新規テスト追加: `test_gemini_retry.py`(リトライ回数・バックオフ・リトライ対象外コードでの即時失敗)、`test_alert_notifier.py`(各メッセージの組み立て・`retry_count`カウント)
 - [x] 16. `make lint` / 型チェック(`ruff` / `mypy`)、`make test`を実施(61件パス)
-- [ ] 17. `DISCORD_ALERT_WEBHOOK_URL`をGitHub Secretsに登録してもらう(ユーザー側作業)
-- [ ] 18. `workflow_dispatch`で日次・週次を実行し、実行開始・正常終了サマリーの通知を確認する。可能であれば意図的にリトライ・失敗ケースも確認する
+- [x] 17. `DISCORD_ALERT_WEBHOOK_URL`をGitHub Secretsに登録してもらう(ユーザー側作業)
+- [x] 18. `workflow_dispatch`で日次・週次を実行し、実行開始・正常終了サマリーの通知を確認する。可能であれば意図的にリトライ・失敗ケースも確認する(Gemini実障害に遭遇し、リトライ・ステップ失敗・リトライ成功・正常サマリーのすべてのパターンを実地確認できた)
 
 ## 完了条件
 

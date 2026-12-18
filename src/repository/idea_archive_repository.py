@@ -3,6 +3,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from config.settings import JST
 from model.idea import BusinessIdea
 
 
@@ -12,7 +13,7 @@ class IdeaArchiveRepository:
         self._ideas_dir.mkdir(parents=True, exist_ok=True)
 
     def save(self, ideas: list[BusinessIdea], run_at: datetime | None = None) -> None:
-        run_at = run_at or datetime.now()
+        run_at = run_at or datetime.now(JST)
         stem = run_at.strftime("%Y-%m-%dT%H-%M-%S")
         payload = [asdict(idea) for idea in ideas]
         (self._ideas_dir / f"{stem}.json").write_text(

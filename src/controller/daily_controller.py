@@ -2,6 +2,7 @@ import logging
 from collections import Counter
 from datetime import date, datetime
 
+from config.settings import JST
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview
 from model.keyword_stat import KeywordStat
@@ -76,8 +77,8 @@ class DailyController:
             self._notify_summary(post_count=len(posts), idea_count=0, reviews=[], stats=[])
             return
 
-        run_at = datetime.now()
-        today = date.today()
+        run_at = datetime.now(JST)
+        today = run_at.date()
         self._idea_archive_repository.save(ideas, run_at)
 
         source_counts = Counter(post.source for post in posts)

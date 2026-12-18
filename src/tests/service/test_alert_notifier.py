@@ -52,7 +52,8 @@ def test_notify_step_failed_includes_run_url():
     alert_notifier.notify_step_failed(source="analyzer_service", error="boom")
 
     content = discord_notifier.sent[0][1]["content"]
-    assert "ステップ失敗" in content
+    assert "ドラフトアイデア生成" in content
+    assert "analyzer_service" in content
     assert "boom" in content
     assert "https://github.com/x/y/actions/runs/1" in content
 

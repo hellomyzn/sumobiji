@@ -3,6 +3,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from config.settings import JST
 from model.idea_review import IdeaReview
 
 
@@ -12,7 +13,7 @@ class ReviewArchiveRepository:
         self._reviewed_dir.mkdir(parents=True, exist_ok=True)
 
     def save(self, reviews: list[IdeaReview], run_at: datetime | None = None) -> None:
-        run_at = run_at or datetime.now()
+        run_at = run_at or datetime.now(JST)
         payload = {
             "reviewed_at": run_at.isoformat(),
             "reviews": [

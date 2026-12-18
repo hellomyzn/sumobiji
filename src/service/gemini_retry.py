@@ -7,7 +7,7 @@ from service.alert_notifier import AlertNotifier
 
 MAX_ATTEMPTS = 3
 RETRYABLE_CODES_BELOW_500 = {408, 429}
-INITIAL_BACKOFF_SECONDS = 1.0
+INITIAL_BACKOFF_SECONDS = 30.0
 BACKOFF_MULTIPLIER = 2.0
 
 GEMINI_HTTP_OPTIONS = types.HttpOptions(timeout=120_000)

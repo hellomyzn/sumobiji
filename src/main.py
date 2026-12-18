@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from config.settings import Settings
+from config.settings import JST, Settings
 from controller.daily_controller import DailyController
 from notifier.discord_notifier import DiscordNotifier
 from repository.bluesky_repository import BlueskyRepository
@@ -41,7 +41,7 @@ def main() -> None:
         discord_notifier=discord_notifier,
         webhook_url=settings.discord_alert_webhook_url,
         run_label="daily",
-        run_at_display=datetime.now().strftime("%Y-%m-%d %H:%M"),
+        run_at_display=datetime.now(JST).strftime("%Y-%m-%d %H:%M"),
         run_url=run_url,
     )
 

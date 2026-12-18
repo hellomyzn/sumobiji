@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from config.settings import KeywordTuningSettings
+from config.settings import JST, KeywordTuningSettings
 from controller.keyword_tuning_controller import KeywordTuningController
 from notifier.discord_notifier import DiscordNotifier
 from repository.github_issue_repository import GithubIssueRepository
@@ -26,7 +26,7 @@ def main() -> None:
         discord_notifier=discord_notifier,
         webhook_url=settings.discord_alert_webhook_url,
         run_label="weekly",
-        run_at_display=datetime.now().strftime("%Y-%m-%d %H:%M"),
+        run_at_display=datetime.now(JST).strftime("%Y-%m-%d %H:%M"),
         run_url=run_url,
     )
 

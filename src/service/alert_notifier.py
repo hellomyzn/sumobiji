@@ -35,6 +35,7 @@ class AlertNotifier:
     ) -> None:
         self.retry_count += 1
         content = alert_messages.RETRY_OCCURRED.format(
+            process_label=alert_messages.process_label(source),
             source=source,
             attempt=attempt,
             max_attempts=max_attempts,
@@ -45,6 +46,7 @@ class AlertNotifier:
 
     def notify_step_failed(self, *, source: str, error: str) -> None:
         content = alert_messages.STEP_FAILED.format(
+            process_label=alert_messages.process_label(source),
             source=source,
             run_label=self._run_label,
             run_at=self._run_at_display,

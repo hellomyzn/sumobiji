@@ -1,7 +1,8 @@
 import logging
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
 from config.keywords import BLUESKY_KEYWORDS, HACKERNEWS_KEYWORDS
+from config.settings import JST
 from notifier.discord_notifier import DiscordNotifier
 from repository.github_issue_repository import GithubIssueRepository
 from repository.keyword_score_repository import KeywordScoreRepository
@@ -55,7 +56,7 @@ class KeywordTuningController:
         current_keywords = HACKERNEWS_KEYWORDS + BLUESKY_KEYWORDS
         result = self._keyword_tuning_service.propose(cumulative, current_keywords)
 
-        end_date = date.today()
+        end_date = datetime.now(JST).date()
         start_date = end_date - timedelta(days=LOOKBACK_DAYS)
 
         issue_url: str | None = None

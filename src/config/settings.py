@@ -1,5 +1,8 @@
 import os
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
+
+JST = ZoneInfo("Asia/Tokyo")
 
 
 @dataclass

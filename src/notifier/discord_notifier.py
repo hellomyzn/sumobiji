@@ -1,9 +1,14 @@
 import logging
 import time
+from typing import Protocol
 
 import requests
 
 logger = logging.getLogger(__name__)
+
+
+class DiscordSender(Protocol):
+    def send(self, webhook_url: str, payload: dict) -> None: ...
 
 
 class DiscordNotifier:

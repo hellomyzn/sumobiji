@@ -10,6 +10,8 @@ from model.keyword_tuning_result import (
     RemoveCandidate,
     WatchKeyword,
 )
+from service.alert_notifier import AlertNotifier
+from service.gemini_retry import GEMINI_HTTP_OPTIONS, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -69,9 +71,10 @@ ISSUE_BODY_TEMPLATE = """\
 
 
 class KeywordTuningService:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = genai.Client(api_key=api_key)
+    def __init__(self, api_key: str, model: str, alert_notifier: AlertNotifier) -> None:
+        self._client = genai.Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
         self._model = model
+        self._alert_notifier = alert_notifier
 
     def propose(
         self, cumulative: dict[str, list[dict]], current_keywords: list[str]
@@ -82,9 +85,16 @@ class KeywordTuningService:
         )
 
         try:
-            response = self._client.models.generate_content(model=self._model, contents=prompt)
-        except Exception:
+            response = call_with_retry(
+                lambda: self._client.models.generate_content(model=self._model, contents=prompt),
+                source="keyword_tuning_service",
+                alert_notifier=self._alert_notifier,
+            )
+        except Exception as error:
             logger.exception("Gemini keyword tuning call failed")
+            self._alert_notifier.notify_step_failed(
+                source="keyword_tuning_service", error=str(error)
+            )
             return _fallback_result()
 
         return self._parse_response(response.text or "")

@@ -90,8 +90,10 @@ class NotifyService:
 
     def _format_keyword_line(self, stat: KeywordStat) -> str:
         return (
-            f'- "{stat.keyword}": ヒット{stat.hit_count}件 / '
-            f"ノイズ率{stat.noise_rate:.0%} / 紐付きスコア{stat.idea_link_score:.1f}"
+            f'- "{stat.keyword}"\n'
+            f"  - ヒット: {stat.hit_count}件\n"
+            f"  - ノイズ率: {stat.noise_rate:.0%}\n"
+            f"  - 紐付きスコア: {stat.idea_link_score:.1f}"
         )
 
     def _format_idea(self, idea: BusinessIdea) -> str:

@@ -7,6 +7,8 @@ from google import genai
 from model.idea_review import IdeaReview
 from model.keyword_stat import KeywordStat
 from model.post import CollectedPost
+from service.alert_notifier import AlertNotifier
+from service.gemini_retry import GEMINI_HTTP_OPTIONS, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +38,10 @@ PROMPT_TEMPLATE = """\
 
 
 class KeywordAnalysisService:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = genai.Client(api_key=api_key)
+    def __init__(self, api_key: str, model: str, alert_notifier: AlertNotifier) -> None:
+        self._client = genai.Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
         self._model = model
+        self._alert_notifier = alert_notifier
 
     def analyze(self, posts: list[CollectedPost], reviews: list[IdeaReview]) -> list[KeywordStat]:
         posts_by_keyword = self._group_by_keyword(posts)
@@ -88,9 +91,16 @@ class KeywordAnalysisService:
         prompt = PROMPT_TEMPLATE.format(samples=samples_text)
 
         try:
-            response = self._client.models.generate_content(model=self._model, contents=prompt)
-        except Exception:
+            response = call_with_retry(
+                lambda: self._client.models.generate_content(model=self._model, contents=prompt),
+                source="keyword_analysis_service",
+                alert_notifier=self._alert_notifier,
+            )
+        except Exception as error:
             logger.exception("Gemini keyword analysis call failed")
+            self._alert_notifier.notify_step_failed(
+                source="keyword_analysis_service", error=str(error)
+            )
             return {}
 
         return self._parse_noise_rates(response.text or "")

@@ -95,6 +95,7 @@ make test
 | `DISCORD_WEBHOOK_URL` | ドラフトアイデア通知先Webhook URL |
 | `DISCORD_REVIEW_WEBHOOK_URL` | アイデア精査結果の通知先Webhook URL |
 | `DISCORD_KEYWORD_WEBHOOK_URL` | キーワード評価結果の通知先Webhook URL |
+| `DISCORD_ALERT_WEBHOOK_URL` | 実行履歴・エラー・リトライ通知専用のWebhook URL(運用監視用、他の通知とは別チャンネル推奨) |
 | `GEMINI_API_KEY` | Gemini APIキー |
 | `BLUESKY_HANDLE` | Blueskyのハンドル |
 | `BLUESKY_APP_PASSWORD` | Blueskyのアプリパスワード |
@@ -104,6 +105,10 @@ make test
 
 Variables(任意): `GEMINI_MODEL`(未設定時は`gemini-flash-latest`)
 
-登録後、Actionsタブから`Daily business idea digest`または`Weekly keyword tuning`を`workflow_dispatch`で手動実行して動作確認できる。`Weekly keyword tuning`は追加のSecret登録不要(GitHub Actionsが自動発行する`GITHUB_TOKEN`でIssueを作成する)。
+登録後、Actionsタブから`Daily business idea digest`または`Weekly keyword tuning`を`workflow_dispatch`で手動実行して動作確認できる。`Weekly keyword tuning`のIssue作成自体には追加のSecret登録は不要(GitHub Actionsが自動発行する`GITHUB_TOKEN`を使う)が、`DISCORD_ALERT_WEBHOOK_URL`は両方のワークフローで必須。
+
+### 実行履歴・エラー通知
+
+両ワークフローとも、実行開始・正常終了時のサマリー・Gemini呼び出しのリトライ・ステップ失敗・実行クラッシュを`DISCORD_ALERT_WEBHOOK_URL`に通知する(他の通知とは別チャンネル)。Gemini呼び出しは`408`/`429`/`5xx`エラーの場合、最大3回まで指数バックオフでリトライする。
 
 1日あたりのGemini呼び出しは3回(アイデア生成・精査・キーワード評価)+週1回(キーワードチューニング)で、無料枠(20 RPD)に対して十分余裕がある。

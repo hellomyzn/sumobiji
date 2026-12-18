@@ -5,6 +5,8 @@ from google import genai
 
 from model.idea import BusinessIdea
 from model.post import CollectedPost
+from service.alert_notifier import AlertNotifier
+from service.gemini_retry import GEMINI_HTTP_OPTIONS, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +34,10 @@ PROMPT_TEMPLATE = """\
 
 
 class AnalyzerService:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = genai.Client(api_key=api_key)
+    def __init__(self, api_key: str, model: str, alert_notifier: AlertNotifier) -> None:
+        self._client = genai.Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
         self._model = model
+        self._alert_notifier = alert_notifier
 
     def analyze(self, posts: list[CollectedPost]) -> list[BusinessIdea]:
         if not posts:
@@ -46,11 +49,14 @@ class AnalyzerService:
         prompt = PROMPT_TEMPLATE.format(posts=posts_text)
 
         try:
-            response = self._client.models.generate_content(
-                model=self._model, contents=prompt
+            response = call_with_retry(
+                lambda: self._client.models.generate_content(model=self._model, contents=prompt),
+                source="analyzer_service",
+                alert_notifier=self._alert_notifier,
             )
-        except Exception:
+        except Exception as error:
             logger.exception("Gemini API call failed")
+            self._alert_notifier.notify_step_failed(source="analyzer_service", error=str(error))
             return []
 
         return self._parse_response(response.text or "")

@@ -22,13 +22,13 @@ def _post() -> CollectedPost:
     )
 
 
-def test_review_returns_empty_list_when_no_ideas():
-    service = ReviewService(api_key="dummy", model="dummy-model")
+def test_review_returns_empty_list_when_no_ideas(alert_notifier):
+    service = ReviewService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     assert service.review([], [_post()]) == []
 
 
-def test_parse_response_valid_json():
-    service = ReviewService(api_key="dummy", model="dummy-model")
+def test_parse_response_valid_json(alert_notifier):
+    service = ReviewService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     idea = _idea()
     text = (
         '[{"idea": "idea name", '
@@ -47,8 +47,8 @@ def test_parse_response_valid_json():
     assert review.source_urls == idea.source_urls
 
 
-def test_parse_response_skips_unknown_idea():
-    service = ReviewService(api_key="dummy", model="dummy-model")
+def test_parse_response_skips_unknown_idea(alert_notifier):
+    service = ReviewService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     text = (
         '[{"idea": "unknown idea", '
         '"scores": {"trend_fit": 1, "feasibility": 1, "demand_evidence": 1, "differentiation": 1}, '
@@ -60,16 +60,16 @@ def test_parse_response_skips_unknown_idea():
     assert reviews == []
 
 
-def test_parse_response_invalid_json_returns_empty_list():
-    service = ReviewService(api_key="dummy", model="dummy-model")
+def test_parse_response_invalid_json_returns_empty_list(alert_notifier):
+    service = ReviewService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
 
     reviews = service._parse_response("not json", [_idea()])
 
     assert reviews == []
 
 
-def test_parse_response_skips_malformed_items():
-    service = ReviewService(api_key="dummy", model="dummy-model")
+def test_parse_response_skips_malformed_items(alert_notifier):
+    service = ReviewService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     text = '[{"idea": "idea name"}]'
 
     reviews = service._parse_response(text, [_idea()])

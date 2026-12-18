@@ -54,42 +54,42 @@ def _post(post_id: str, source: str = "hackernews", matched_keywords: list[str] 
         ({"p1": "2026-12-16"}, 1),
     ],
 )
-def test_collect_new_posts_filters_seen(seen_ids, expected_new_count):
+def test_collect_new_posts_filters_seen(seen_ids, expected_new_count, alert_notifier):
     repo = FakeSourceRepository([_post("p1"), _post("p2")])
     seen_repo = FakeSeenPostRepository(dict(seen_ids))
     raw_repo = FakeRawArchiveRepository()
-    service = CollectorService([repo], seen_repo, raw_repo)
+    service = CollectorService([repo], seen_repo, raw_repo, alert_notifier)
 
     new_posts = service.collect_new_posts()
 
     assert len(new_posts) == expected_new_count
 
 
-def test_collect_new_posts_dedupes_across_repositories():
+def test_collect_new_posts_dedupes_across_repositories(alert_notifier):
     repo_a = FakeSourceRepository([_post("p1")])
     repo_b = FakeSourceRepository([_post("p1")])
     seen_repo = FakeSeenPostRepository()
     raw_repo = FakeRawArchiveRepository()
-    service = CollectorService([repo_a, repo_b], seen_repo, raw_repo)
+    service = CollectorService([repo_a, repo_b], seen_repo, raw_repo, alert_notifier)
 
     new_posts = service.collect_new_posts()
 
     assert len(new_posts) == 1
 
 
-def test_collect_new_posts_merges_matched_keywords_on_duplicate():
+def test_collect_new_posts_merges_matched_keywords_on_duplicate(alert_notifier):
     repo_a = FakeSourceRepository([_post("p1", matched_keywords=["kw1"])])
     repo_b = FakeSourceRepository([_post("p1", matched_keywords=["kw2"])])
     seen_repo = FakeSeenPostRepository()
     raw_repo = FakeRawArchiveRepository()
-    service = CollectorService([repo_a, repo_b], seen_repo, raw_repo)
+    service = CollectorService([repo_a, repo_b], seen_repo, raw_repo, alert_notifier)
 
     new_posts = service.collect_new_posts()
 
     assert new_posts[0].matched_keywords == ["kw1", "kw2"]
 
 
-def test_collect_new_posts_continues_when_repository_raises():
+def test_collect_new_posts_continues_when_repository_raises(alert_notifier):
     class FailingRepository:
         def fetch(self) -> list[CollectedPost]:
             raise RuntimeError("boom")
@@ -97,18 +97,20 @@ def test_collect_new_posts_continues_when_repository_raises():
     ok_repo = FakeSourceRepository([_post("p1")])
     seen_repo = FakeSeenPostRepository()
     raw_repo = FakeRawArchiveRepository()
-    service = CollectorService([FailingRepository(), ok_repo], seen_repo, raw_repo)
+    service = CollectorService([FailingRepository(), ok_repo], seen_repo, raw_repo, alert_notifier)
 
     new_posts = service.collect_new_posts()
 
     assert len(new_posts) == 1
+    assert len(alert_notifier.step_failures) == 1
+    assert alert_notifier.step_failures[0]["source"] == "FailingRepository"
 
 
-def test_collect_new_posts_archives_new_posts():
+def test_collect_new_posts_archives_new_posts(alert_notifier):
     repo = FakeSourceRepository([_post("p1")])
     seen_repo = FakeSeenPostRepository()
     raw_repo = FakeRawArchiveRepository()
-    service = CollectorService([repo], seen_repo, raw_repo)
+    service = CollectorService([repo], seen_repo, raw_repo, alert_notifier)
 
     service.collect_new_posts()
 

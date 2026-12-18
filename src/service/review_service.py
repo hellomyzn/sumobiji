@@ -6,6 +6,8 @@ from google import genai
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview, ReviewScores
 from model.post import CollectedPost
+from service.alert_notifier import AlertNotifier
+from service.gemini_retry import GEMINI_HTTP_OPTIONS, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +38,10 @@ PROMPT_TEMPLATE = """\
 
 
 class ReviewService:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = genai.Client(api_key=api_key)
+    def __init__(self, api_key: str, model: str, alert_notifier: AlertNotifier) -> None:
+        self._client = genai.Client(api_key=api_key, http_options=GEMINI_HTTP_OPTIONS)
         self._model = model
+        self._alert_notifier = alert_notifier
 
     def review(self, ideas: list[BusinessIdea], posts: list[CollectedPost]) -> list[IdeaReview]:
         if not ideas:
@@ -49,9 +52,14 @@ class ReviewService:
         prompt = PROMPT_TEMPLATE.format(ideas=ideas_text)
 
         try:
-            response = self._client.models.generate_content(model=self._model, contents=prompt)
-        except Exception:
+            response = call_with_retry(
+                lambda: self._client.models.generate_content(model=self._model, contents=prompt),
+                source="review_service",
+                alert_notifier=self._alert_notifier,
+            )
+        except Exception as error:
             logger.exception("Gemini review call failed")
+            self._alert_notifier.notify_step_failed(source="review_service", error=str(error))
             return []
 
         return self._parse_response(response.text or "", ideas)

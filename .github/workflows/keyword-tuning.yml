@@ -40,9 +40,12 @@ jobs:
         working-directory: src
         env:
           DISCORD_KEYWORD_WEBHOOK_URL: ${{ secrets.DISCORD_KEYWORD_WEBHOOK_URL }}
+          DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           FOOTPRINTS_DIR: ${{ github.workspace }}/footprints/sumobiji
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: poetry run python main_keyword_tuning.py

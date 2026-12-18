@@ -34,13 +34,13 @@ def _review(source_urls: list[str], total: int) -> IdeaReview:
     )
 
 
-def test_analyze_returns_empty_list_when_no_posts():
-    service = KeywordAnalysisService(api_key="dummy", model="dummy-model")
+def test_analyze_returns_empty_list_when_no_posts(alert_notifier):
+    service = KeywordAnalysisService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     assert service.analyze([], []) == []
 
 
-def test_group_by_keyword_counts_hits():
-    service = KeywordAnalysisService(api_key="dummy", model="dummy-model")
+def test_group_by_keyword_counts_hits(alert_notifier):
+    service = KeywordAnalysisService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     posts_by_keyword = service._group_by_keyword(
         [
             _post("p1", "https://example.com/1", ["kw1"]),
@@ -52,8 +52,8 @@ def test_group_by_keyword_counts_hits():
     assert len(posts_by_keyword["kw2"]) == 1
 
 
-def test_analyze_computes_idea_link_score_from_reviews():
-    service = KeywordAnalysisService(api_key="dummy", model="dummy-model")
+def test_analyze_computes_idea_link_score_from_reviews(alert_notifier):
+    service = KeywordAnalysisService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     posts = [
         _post("p1", "https://example.com/1", ["kw1"]),
         _post("p2", "https://example.com/2", ["kw2"]),
@@ -68,8 +68,8 @@ def test_analyze_computes_idea_link_score_from_reviews():
     assert stats_by_keyword["kw2"].idea_link_score == 0.0
 
 
-def test_parse_noise_rates_valid_json():
-    service = KeywordAnalysisService(api_key="dummy", model="dummy-model")
+def test_parse_noise_rates_valid_json(alert_notifier):
+    service = KeywordAnalysisService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
     text = '[{"keyword": "kw1", "classifications": ["relevant", "noise", "noise"]}]'
 
     noise_rates = service._parse_noise_rates(text)
@@ -77,7 +77,7 @@ def test_parse_noise_rates_valid_json():
     assert noise_rates["kw1"] == 2 / 3
 
 
-def test_parse_noise_rates_invalid_json_returns_empty_dict():
-    service = KeywordAnalysisService(api_key="dummy", model="dummy-model")
+def test_parse_noise_rates_invalid_json_returns_empty_dict(alert_notifier):
+    service = KeywordAnalysisService(api_key="dummy", model="dummy-model", alert_notifier=alert_notifier)
 
     assert service._parse_noise_rates("not json") == {}

@@ -16,6 +16,9 @@ class KeywordScoreRepository:
         self._save_snapshot(today, stats)
         self._append_cumulative(today, stats)
 
+    def load_cumulative(self) -> dict[str, list[dict]]:
+        return self._load_cumulative()
+
     def _save_snapshot(self, today: date, stats: list[KeywordStat]) -> None:
         payload = [asdict(stat) for stat in stats]
         (self._dir / f"{today.isoformat()}.json").write_text(

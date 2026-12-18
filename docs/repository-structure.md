@@ -6,7 +6,8 @@
 sumobiji/
 ├── .github/
 │   └── workflows/
-│       └── daily.yml              GitHub Actions ワークフロー(毎日cron)
+│       ├── daily.yml              GitHub Actions ワークフロー(毎日cron)
+│       └── keyword-tuning.yml     GitHub Actions ワークフロー(週次cron、キーワードチューニング)
 ├── .steering/                     作業単位のステアリングドキュメント
 ├── docs/                           永続的ドキュメント
 ├── .devcontainer/                  VSCode Dev Container定義(ikigai方式)
@@ -15,17 +16,20 @@ sumobiji/
 │       └── python/
 │           └── Dockerfile          ローカル開発用コンテナ(multi-stage)
 ├── src/                            Pythonアプリケーション本体
-│   ├── main.py                     エントリポイント・DI配線
+│   ├── main.py                     日次パイプラインのエントリポイント・DI配線
+│   ├── main_keyword_tuning.py      週次キーワードチューニングのエントリポイント・DI配線
 │   ├── config/
-│   │   ├── settings.py             環境変数ローダー(.env)
+│   │   ├── settings.py             環境変数ローダー(.env)。`Settings`(日次)/`KeywordTuningSettings`(週次)
 │   │   └── keywords.py             検索キーワード定義(Git管理)
 │   ├── controller/
-│   │   └── daily_controller.py     フェーズ制御(収集→分析→精査→キーワード評価→通知)
+│   │   ├── daily_controller.py     フェーズ制御(収集→分析→精査→キーワード評価→通知)
+│   │   └── keyword_tuning_controller.py  フェーズ制御(集計→Gemini提案→Issue作成→通知)
 │   ├── service/
 │   │   ├── collector_service.py    複数repositoryからの収集集約+重複除外
 │   │   ├── analyzer_service.py     Gemini分析(ドラフトアイデア生成)
 │   │   ├── review_service.py       Gemini精査(採点・pursue/maybe/drop判定)
 │   │   ├── keyword_analysis_service.py  キーワードのノイズ率・アイデア紐付きスコア算出
+│   │   ├── keyword_tuning_service.py    週次・Geminiによるキーワード見直し提案生成
 │   │   └── notify_service.py       通知メッセージ組み立て
 │   ├── repository/
 │   │   ├── hackernews_repository.py        Hacker News Algolia API(認証不要)
@@ -34,17 +38,18 @@ sumobiji/
 │   │   ├── raw_archive_repository.py       footprints/sumobiji/raw/<source>/<date>.jsonl
 │   │   ├── idea_archive_repository.py      footprints/sumobiji/ideas/<date>.json|.md
 │   │   ├── review_archive_repository.py    footprints/sumobiji/reviewed/<date>.json
-│   │   └── keyword_score_repository.py     footprints/sumobiji/keyword_analysis/
+│   │   ├── keyword_score_repository.py     footprints/sumobiji/keyword_analysis/
+│   │   └── github_issue_repository.py      GitHub REST API(Issue作成、`GITHUB_TOKEN`)
 │   ├── notifier/
 │   │   └── discord_notifier.py     Discord Webhook HTTPクライアント
 │   ├── model/
 │   │   ├── post.py                 CollectedPost
 │   │   ├── idea.py                 BusinessIdea
 │   │   ├── idea_review.py          IdeaReview, ReviewScores
-│   │   └── keyword_stat.py         KeywordStat
+│   │   ├── keyword_stat.py         KeywordStat
+│   │   └── keyword_tuning_result.py  KeywordTuningResult, RemoveCandidate, WatchKeyword, KeepKeyword
 │   ├── tools/
-│   │   ├── check_settings.py       make check: 設定・認証情報の疎通確認
-│   │   └── tune_keywords.py        make keyword: キーワード累積データの集計(LLM不要)
+│   │   └── check_settings.py       make check: 設定・認証情報の疎通確認
 │   ├── tests/                      pytest(dockerの./srcマウント対象に含めるためsrc配下に置く)
 │   │   ├── service/
 │   │   └── repository/
@@ -91,8 +96,7 @@ footprints/sumobiji/
 └── keyword_analysis/      # Stage3 キーワード評価
     ├── <date>.json
     ├── <date>.md
-    ├── keyword_scores.json    # 累積(make keywordの集計対象)
-    └── latest_report.md       # make keywordが出力するREMOVE/KEEP/WATCH分類
+    └── keyword_scores.json    # 累積(週次キーワードチューニングの入力)
 ```
 
 ## ファイル配置ルール

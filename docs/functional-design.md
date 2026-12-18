@@ -81,8 +81,7 @@ footprints/sumobiji/
 └── keyword_analysis/           # キーワード評価(日次スナップショット+累積)
     ├── 2026-12-17.json
     ├── 2026-12-17.md
-    ├── keyword_scores.json     # キーワードごとの時系列累積データ
-    └── latest_report.md        # make keywordが出力するREMOVE/KEEP/WATCH分類
+    └── keyword_scores.json     # キーワードごとの時系列累積データ(週次キーワードチューニングの入力)
 ```
 
 - `seen/<source>.json`: 重複除外だけに使う最小限のID台帳。ソースごとに別ファイルにすることで、1ソースの障害や肥大化が他ソースに影響しない
@@ -234,8 +233,34 @@ controller → service → repository
 - **出力**: `DISCORD_KEYWORD_WEBHOOK_URL`へ、「要注意」(ノイズ率高 or 紐付きスコア0)/「良好」に分けて1通で通知する
 - **記録**: `footprints/sumobiji/keyword_analysis/<date>.json|.md`(日次スナップショット)と`keyword_analysis/keyword_scores.json`(キーワードごとの時系列累積。過去分は上書きしない)
 
-### `make keyword`: キーワードチューニング支援(手動・ローカル)
+## Stage4: 週次キーワードチューニング (`service/keyword_tuning_service.py`、週1回・GitHub Actions)
 
-1. **集計**(`src/tools/tune_keywords.py`、Docker内Python、LLM不要): `keyword_scores.json`の累積データから、キーワードごとの平均ノイズ率・平均アイデア紐付きスコア・データ日数を集計し、`REMOVE`候補(ノイズ率50%以上 かつ 紐付きスコア1.0未満が続く)/ `KEEP` / `WATCH`(データ3日未満)に分類して`latest_report.md`に出力する
-2. **提案**(ホスト側`claude -p`、追加API不要): レポートを読み、具体的なキーワード改善案(削除/言い換え/分割)と、評価基準・閾値自体の妥当性をターミナルに提案する
-3. 実行前に`footprints`を`git pull`する。`config/keywords.py`の実編集は、提案を見た人間が別のインタラクティブセッションで依頼する(自動編集はしない)
+`make keyword`(ローカルDocker起動+ホスト側`claude -p`)は手順が重く廃止した。Stage3が毎日蓄積する`keyword_scores.json`をもとに、週1回Geminiがキーワードの見直し要否を自動判断し、対応が必要な場合のみGitHub Issueを自動作成する。
+
+- **トリガー**: `.github/workflows/keyword-tuning.yml`の週次cron(毎週月曜09:00 JST)+ `workflow_dispatch`
+- **入力**: `footprints/sumobiji/keyword_analysis/keyword_scores.json`(累積データ)+ `config/keywords.py`の現行キーワード一覧(0ヒットのキーワードも検討対象にするため)
+- **処理**: `KeywordTuningService`がGeminiに累積データと現行キーワード一覧をそのまま渡し、REMOVE候補(削除/言い換え/分割の具体案)・様子見・良好への分類と、全体としての対応要否(`action_required`)を構造化JSONで取得する。固定閾値による機械的分類は行わない
+- **Issue作成**: `action_required=true`の場合のみ、`GithubIssueRepository`がGitHub REST API(`GITHUB_TOKEN`)で`keyword-tuning`ラベル付きのIssueを作成する(テンプレートは`.steering/20261218-keyword-tuning-routine/requirements.md`参照)
+- **通知**: 既存の`DISCORD_KEYWORD_WEBHOOK_URL`に、週次であることが分かる見出しで結果を通知する。Issueを作成した場合はそのURLと要約を含める
+- **人間の承認**: Issue作成後は通常の`.steering`フロー(requirements→design→tasklist)を経てから`config/keywords.py`を編集する(自動編集はしない)
+
+```mermaid
+sequenceDiagram
+    participant Cron as GitHub Actions (週次cron)
+    participant Footprints as footprints repo
+    participant Service as keyword_tuning_service
+    participant Gemini as Gemini API
+    participant GH as GitHub Issues API
+    participant Discord as Discord (KEYWORD webhook)
+
+    Cron->>Footprints: checkout (読み取りのみ)
+    Cron->>Service: 実行
+    Service->>Footprints: keyword_scores.json を読み込み
+    Service->>Gemini: 生データ+現行キーワード一覧をプロンプトで送信
+    Gemini-->>Service: 構造化JSON(action_required, summary, remove_candidates, watch, keep)
+    alt action_required == true
+        Service->>GH: Issue作成(keyword-tuningラベル, テンプレート本文)
+        GH-->>Service: Issue URL
+    end
+    Service->>Discord: 週次評価結果を通知(Issue作成時はURL+要約を含む)
+```

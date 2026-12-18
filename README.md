@@ -73,21 +73,18 @@ make test
 
 詳細は`.claude/commands/review-ideas.md`を参照。追加のAPI呼び出しは発生しない。
 
-## `make keyword`: キーワードリストのチューニング
+## 週次キーワードチューニング(自動・GitHub Actions)
 
-`config/keywords.py`の各キーワードが実際に役立っているか(ノイズが多くないか、ヒットがアイデアに繋がっているか)を
-確認し、改善案を得られる。`config/keywords.py`の自動編集はしない。
+`config/keywords.py`の各キーワードが実際に役立っているか(ノイズが多くないか、ヒットがアイデアに繋がっているか)を、
+毎週1回自動でチェックする(`.github/workflows/keyword-tuning.yml`)。`config/keywords.py`の自動編集はしない。
 
-```bash
-make keyword
-```
+1. Stage3が日次で蓄積した`footprints/sumobiji/keyword_analysis/keyword_scores.json`をGeminiに渡し、
+   REMOVE候補(削除/言い換え/分割の具体案)・様子見・良好への分類と、全体としての対応要否を判定する
+2. 結果は毎回`DISCORD_KEYWORD_WEBHOOK_URL`に通知する(日次のStage3通知と区別できる見出し付き)
+3. 対応が必要と判定された場合のみ、`keyword-tuning`ラベル付きのGitHub Issueを自動作成する(Discord通知にもURLを含める)
+4. Issueを見て`config/keywords.py`を直す場合は、通常通り`.steering/`でrequirements→design→tasklistの承認を経てから編集する
 
-1. **集計(Docker/Python、LLM不要)**: `footprints/sumobiji/keyword_analysis/keyword_scores.json`(累積データ)を集計し、
-   キーワードを`REMOVE`候補 / `KEEP` / `WATCH`(データ不足)に分類して`latest_report.md`に出力する
-2. **提案(ホスト側の`claude -p`、追加API不要)**: レポートを読んで、キーワードの改善案と、評価基準・閾値自体の妥当性をターミナルに提案する
-3. 提案に納得したら、別途インタラクティブなClaude Codeセッションで`config/keywords.py`の編集を依頼し、通常のコミットとして反映する
-
-実行前に`footprints`リポジトリを自動で`git pull`する(GitHub Actionsが直接pushしているため)。
+ローカルで手動実行したい場合は`workflow_dispatch`からも起動できる。追加のSecretは不要(既存の`DISCORD_KEYWORD_WEBHOOK_URL`・`GEMINI_API_KEY`と、GitHub Actionsが自動発行する`GITHUB_TOKEN`を使う)。
 
 ## GitHub Actionsでの自動実行
 
@@ -107,6 +104,6 @@ make keyword
 
 Variables(任意): `GEMINI_MODEL`(未設定時は`gemini-flash-latest`)
 
-登録後、Actionsタブから`Daily business idea digest`を`workflow_dispatch`で手動実行して動作確認できる。
+登録後、Actionsタブから`Daily business idea digest`または`Weekly keyword tuning`を`workflow_dispatch`で手動実行して動作確認できる。`Weekly keyword tuning`は追加のSecret登録不要(GitHub Actionsが自動発行する`GITHUB_TOKEN`でIssueを作成する)。
 
-1日あたりのGemini呼び出しは3回(アイデア生成・精査・キーワード評価)で、無料枠(20 RPD)に対して十分余裕がある。
+1日あたりのGemini呼び出しは3回(アイデア生成・精査・キーワード評価)+週1回(キーワードチューニング)で、無料枠(20 RPD)に対して十分余裕がある。

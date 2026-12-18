@@ -1,0 +1,48 @@
+name: Weekly keyword tuning
+
+on:
+  schedule:
+    - cron: '0 0 * * 1' # 毎週月曜 09:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sumobiji-keyword-tuning
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out footprints repository
+        uses: actions/checkout@v4
+        with:
+          repository: hellomyzn/footprints
+          path: footprints
+          token: ${{ secrets.FOOTPRINTS_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: src
+        run: |
+          pip install poetry
+          poetry install --no-root
+
+      - name: Run weekly keyword tuning
+        working-directory: src
+        env:
+          DISCORD_KEYWORD_WEBHOOK_URL: ${{ secrets.DISCORD_KEYWORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          FOOTPRINTS_DIR: ${{ github.workspace }}/footprints/sumobiji
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: poetry run python main_keyword_tuning.py

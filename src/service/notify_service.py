@@ -3,6 +3,7 @@ from datetime import date
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview
 from model.keyword_stat import KeywordStat
+from model.keyword_tuning_result import KeywordTuningResult
 
 NOISE_RATE_WARNING_THRESHOLD = 0.5
 
@@ -53,6 +54,32 @@ class NotifyService:
         else:
             lines.append("- なし")
 
+        return [{"content": "\n".join(lines)}]
+
+    def build_keyword_tuning_message(
+        self,
+        result: KeywordTuningResult,
+        start_date: date,
+        end_date: date,
+        issue_url: str | None,
+    ) -> list[dict]:
+        period = f"{start_date.isoformat()} 〜 {end_date.isoformat()}"
+        lines = [f"# 📅 週次キーワード評価 ({period})", "-# make keywordの後継。毎週1回自動実行", ""]
+        lines.append(result.summary)
+        lines.append("")
+
+        if result.action_required and issue_url:
+            lines.append(f"### 対応が必要です → Issueを作成しました: {issue_url}")
+        elif result.action_required:
+            lines.append("### 対応が必要ですが、Issueの作成に失敗しました。ログを確認してください。")
+        else:
+            lines.append("### 対応不要です。現状維持で問題ありません。")
+
+        lines.append("")
+        lines.append(
+            f"-# REMOVE候補{len(result.remove_candidates)}件 / "
+            f"様子見{len(result.watch)}件 / 良好{len(result.keep)}件"
+        )
         return [{"content": "\n".join(lines)}]
 
     def _format_keyword_line(self, stat: KeywordStat) -> str:

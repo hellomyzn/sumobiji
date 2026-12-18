@@ -3,6 +3,7 @@ from datetime import date
 from model.idea import BusinessIdea
 from model.idea_review import IdeaReview, ReviewScores
 from model.keyword_stat import KeywordStat
+from model.keyword_tuning_result import KeywordTuningResult, RemoveCandidate
 from service.notify_service import NotifyService
 
 
@@ -104,3 +105,42 @@ def test_build_keyword_messages_separates_warning_and_healthy():
 def test_build_keyword_messages_empty_stats_returns_no_messages():
     service = NotifyService()
     assert service.build_keyword_messages([], date(2026, 12, 17)) == []
+
+
+def test_build_keyword_tuning_message_includes_issue_url_when_action_required():
+    service = NotifyService()
+    result = KeywordTuningResult(
+        action_required=True,
+        summary="要約",
+        remove_candidates=[
+            RemoveCandidate(
+                keyword="k1", hit_count=1, noise_rate=1.0, idea_link_score=0.0,
+                suggestion="削除", reason="r",
+            )
+        ],
+        watch=[],
+        keep=[],
+    )
+
+    messages = service.build_keyword_tuning_message(
+        result, date(2026, 12, 11), date(2026, 12, 18), "https://github.com/x/y/issues/1"
+    )
+
+    assert len(messages) == 1
+    content = messages[0]["content"]
+    assert "週次キーワード評価" in content
+    assert "https://github.com/x/y/issues/1" in content
+    assert "要約" in content
+
+
+def test_build_keyword_tuning_message_no_action_required():
+    service = NotifyService()
+    result = KeywordTuningResult(
+        action_required=False, summary="対応不要", remove_candidates=[], watch=[], keep=[]
+    )
+
+    messages = service.build_keyword_tuning_message(
+        result, date(2026, 12, 11), date(2026, 12, 18), None
+    )
+
+    assert "対応不要です" in messages[0]["content"]

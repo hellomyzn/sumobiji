@@ -25,3 +25,24 @@ class Settings:
             bluesky_app_password=os.environ["BLUESKY_APP_PASSWORD"],
             footprints_dir=os.environ["FOOTPRINTS_DIR"],
         )
+
+
+@dataclass
+class KeywordTuningSettings:
+    discord_keyword_webhook_url: str
+    gemini_api_key: str
+    gemini_model: str
+    footprints_dir: str
+    github_token: str
+    github_repository: str
+
+    @classmethod
+    def from_env(cls) -> "KeywordTuningSettings":
+        return cls(
+            discord_keyword_webhook_url=os.environ["DISCORD_KEYWORD_WEBHOOK_URL"],
+            gemini_api_key=os.environ["GEMINI_API_KEY"],
+            gemini_model=os.environ.get("GEMINI_MODEL") or "gemini-flash-latest",
+            footprints_dir=os.environ["FOOTPRINTS_DIR"],
+            github_token=os.environ["GITHUB_TOKEN"],
+            github_repository=os.environ["GITHUB_REPOSITORY"],
+        )
